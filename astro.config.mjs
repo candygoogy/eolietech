@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { localePath } from "./src/i18n/index.ts";
 import { publishedTools, toolPages } from "./src/tools/registry.ts";
+import { offlineAssets } from "./scripts/offline-assets.mjs";
 
 const site = "https://eolietech.com";
 
@@ -48,6 +49,7 @@ export default defineConfig({
   },
   integrations: [
     localized404,
+    offlineAssets,
     sitemap({
       serialize(item) {
         const lastmod = toolLastmod.get(item.url);

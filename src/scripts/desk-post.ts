@@ -11,6 +11,7 @@
  * src/styles/desk-post.css. Motion: WAAPI on transform/opacity, skipped under reduced motion.
  */
 import { interpolate } from "../i18n/interpolate";
+import { previewButton } from "../lib/result-actions";
 import { downloadBlob, formatBytes } from "../lib/tool-ui";
 import { MIME, outputName } from "../tools/image-shared/formats";
 import type { JobErrorCode } from "../tools/image-shared/protocol";
@@ -42,6 +43,8 @@ function init(root: HTMLElement): void {
   const returned = q<HTMLElement>(".post__returned");
 
   const figureIdle = figure.textContent ?? "";
+  const idleName = name.textContent;
+  const idleLine = line.textContent;
 
   let seq = 0;
   let photoUrl: string | null = null;
@@ -98,11 +101,22 @@ function init(root: HTMLElement): void {
   }
 
   function clear(): void {
+    root.querySelector(".post__compare")?.remove();
     result = null;
     save.hidden = true;
     figure.textContent = figureIdle;
     setPhoto(null);
   }
+
+  // A page cached for Back should retain neither the original nor its comparison.
+  window.addEventListener("pagehide", () => {
+    seq++;
+    clear();
+    name.textContent = idleName;
+    line.textContent = idleLine;
+    status.textContent = "";
+    root.dataset.post = "idle";
+  });
 
   function fail(fileName: string, reason: IntakeRefusal | JobErrorCode): void {
     clear();
@@ -201,6 +215,11 @@ function init(root: HTMLElement): void {
     save.classList.toggle("btn--primary", smaller);
     save.setAttribute("aria-label", t("home.post.downloadNamed", { name: outName, size: sizes.after }));
     save.hidden = false;
+    const locale = document.documentElement.lang === "it" ? "it" : "en";
+    const compare = previewButton({ t, locale, toolId: "postcard" }, blob, outName, undefined, file);
+    compare.className = "btn post__compare";
+    compare.textContent = t("home.post.compare");
+    save.after(compare);
     const percent = Math.max(1, Math.round(((file.size - blob.size) / file.size) * 100));
     status.textContent = t(smaller ? "home.post.status.done" : "home.post.status.larger", { name: outName, percent, ...sizes });
     thump(postmark);

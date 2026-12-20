@@ -59,6 +59,8 @@ export type JobResponse =
       /** Decoded size before any resize. */
       sourceWidth?: number;
       sourceHeight?: number;
+      /** The edit changed the picture even if the file format and dimensions stayed the same. */
+      keepTransformed?: boolean;
       /** An exact resize would have enlarged the image and enlarging was off (see targetSize). */
       notEnlarged?: boolean;
       /** True when transparent pixels were flattened onto white for JPEG. */

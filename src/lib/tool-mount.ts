@@ -4,7 +4,8 @@
  */
 import { interpolate } from "../i18n/interpolate";
 import type { Locale, ToolCtx, ToolLimits } from "../tools/types";
-import { isChunkLoadError } from "./tool-ui";
+import { isChunkLoadError, receiveFile } from "./tool-ui";
+import { offerExample } from "./examples";
 
 /** Every src/tools/<id>/client.ts must export `mount` with this signature (optionally returning a cleanup). */
 export type MountFn = (el: HTMLElement, ctx: ToolCtx) => void | (() => void) | Promise<void | (() => void)>;
@@ -66,6 +67,7 @@ async function run(entry: Mounted): Promise<void> {
   entry.el.replaceChildren();
   delete entry.el.dataset.mountError;
   const cleanup = await entry.mount(entry.el, entry.ctx);
+  offerExample(entry.el, entry.ctx);
   entry.cleanup = typeof cleanup === "function" ? cleanup : undefined;
 }
 
@@ -176,6 +178,25 @@ export async function mountTools(root: ParentNode = document): Promise<void> {
       continue;
     }
     el.dataset.mounted = "true";
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    const guide = [...document.querySelectorAll<HTMLElement>("[data-guide]")].find((g) => g.dataset.guide === fragment.get("guide"));
+    if (guide) guide.hidden = false;
+    if (fragment.has("continue") && window.opener) {
+      const suffix = guide ? "#guide=" + guide.dataset.guide : "";
+      history.replaceState(history.state, "", location.pathname + location.search + suffix);
+      const { port1, port2 } = new MessageChannel();
+      const timeout = setTimeout(() => port1.close(), 20_000);
+      port1.onmessage = ({ data }) => {
+        clearTimeout(timeout);
+        const accepted = data instanceof File && el.isConnected && receiveFile(el, data);
+        port1.postMessage(accepted);
+        port1.close();
+        if (accepted) el.scrollIntoView({ block: "start" });
+      };
+      // Only a same-origin opener can receive the private reply port.
+      window.opener.postMessage({ type: "eolie:ready", path: location.pathname }, location.origin, [port2]);
+      window.opener = null;
+    }
     // The mount fade (tool.css) runs while data-settled is absent; after it, panels that appear
     // from [hidden] get their own entry transition. Set later so the two never overlap.
     setTimeout(() => (el.dataset.settled = ""), SETTLE_MS);

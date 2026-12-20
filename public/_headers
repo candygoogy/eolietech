@@ -35,6 +35,17 @@
 /fonts/*
   Cache-Control: public, max-age=2592000
 
+# Keep email links byte-for-byte intact for the offline downloader's SHA-256 checks.
+# Cloudflare skips email obfuscation on responses with no-transform.
+/privacy/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/terms/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/it/privacy/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/it/termini/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 # Open Graph cards are regenerated in place (npm run og).
 /og/*
   Cache-Control: public, max-age=86400

@@ -6,6 +6,7 @@
  * second visit does not download them again. Works in workers and on the page; no DOM.
  */
 import { ENGINE_BYTES, type Device } from "./backend";
+import { marker, type Index } from "../../lib/offline-index";
 import spec from "./models.json";
 
 export type ModelId = keyof typeof spec.models;
@@ -191,7 +192,7 @@ export async function loadModel(id: string, opts: LoadOptions = {}): Promise<Loa
   const manifest: unknown = await res.json();
   if (!isManifest(manifest)) throw new Error(`model manifest ${id} is malformed`);
 
-  // Before downloading, so an older pin does not hold quota next to the new one.
+  // Release unused chunks before downloading. An installed offline version may still need old pins.
   if (cache?.keys && cache.delete) await pruneCache(cache, base, manifest);
 
   const wanted = manifest.files.filter((f) => !opts.only || opts.only(f.path));
@@ -258,9 +259,13 @@ async function pruneCache(cache: ChunkCache, base: string, manifest: ModelManife
   try {
     const current = new Set(manifest.files.flatMap((f) => f.chunks.map((c) => c.name)));
     const shipped = new Set(Object.keys(spec.models).map(modelBase));
+    // The online manifest can change independently of the installed tools. Keep their verified
+    // chunks until the offline copy is updated or removed, even if a model has been retired.
+    const installed: Index | undefined = typeof caches === "undefined" ? undefined : await (await marker())?.json();
+    const pinned = new Set(installed?.models.map(({ path }) => path));
     for (const req of (await cache.keys?.()) ?? []) {
       const path = new URL(req.url).pathname;
-      if (!path.startsWith(MODELS_BASE)) continue;
+      if (!path.startsWith(MODELS_BASE) || pinned.has(path)) continue;
       const stale = path.startsWith(base)
         ? !current.has(path.slice(base.length))
         : !shipped.has(path.slice(0, path.indexOf("/", MODELS_BASE.length) + 1));

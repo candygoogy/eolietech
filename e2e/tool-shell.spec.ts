@@ -39,18 +39,19 @@ const TOOLS = {
 const WIDTHS = [375, 412, 1280] as const;
 const TOLERANCE_PX = 2;
 
-const rootHeight = (page: Page) =>
+const panelHeight = (page: Page) =>
   page.evaluate(async () => {
     await document.fonts.ready;
-    return document.querySelector("[data-tool-root]")!.getBoundingClientRect().height;
+    return document.querySelector(".tool-panel")!.getBoundingClientRect().height;
   });
 
 for (const width of WIDTHS) {
   test.describe(`tool shell at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    for (const [id, slug] of Object.entries(TOOLS)) {
-      test(`${id}: mounting does not change the panel height`, async ({ page, browserName }) => {
+    const tools = [...Object.entries(TOOLS), ["image-fit", "fit-image-to-4-5"], ["image-fit", "resize-profile-picture"]] as const;
+    for (const [id, slug] of tools) {
+      test(`${id} /${slug}/: mounting does not change the panel height`, async ({ page, browserName }) => {
         // Playwright's WebKit lacks OffscreenCanvas in workers, so these tools mount their "this browser
         // cannot run this tool" notice instead of the tool (real Safari has it).
         test.skip(browserName === "webkit" && (id === "heic-to-jpg" || id === "background-remover"), "no OffscreenCanvas in Playwright's WebKit");
@@ -58,13 +59,13 @@ for (const width of WIDTHS) {
         await page.route("**/*.js", (route) => route.abort());
         await page.goto(`/${slug}/`);
         await expect(page.locator(`[data-tool-root][data-tool-id="${id}"]:not([data-mounted])`)).toHaveCount(1);
-        const shell = await rootHeight(page);
+        const shell = await panelHeight(page);
         await page.unrouteAll({ behavior: "ignoreErrors" });
 
         // The mounted tool, once its first render has settled.
         await page.goto(`/${slug}/`);
         await page.locator("[data-tool-root][data-settled]").waitFor({ state: "attached" });
-        const mounted = await rootHeight(page);
+        const mounted = await panelHeight(page);
 
         expect(
           Math.abs(mounted - shell),

@@ -3,6 +3,7 @@
  * buttons), remove, then make one PDF with one image per page. Building runs in ./worker.ts; files
  * never leave the browser.
  */
+import { resultActions } from "../../lib/result-actions";
 import { createDropzone, downloadBlob, formatBytes } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
 import { selectField } from "../image-shared/batch-ui";
@@ -331,7 +332,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         variant: "primary",
         onClick: () => result && downloadBlob(result.blob, result.name),
       });
-      resultBox.replaceChildren(dl);
+      resultBox.replaceChildren(dl, resultActions(ctx, blob, name));
       resultBox.hidden = false;
       render();
       const animated = res.firstFrameOnly.map((i) => items[i]?.file.name).filter((n): n is string => !!n);

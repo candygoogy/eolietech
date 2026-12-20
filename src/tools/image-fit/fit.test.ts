@@ -58,6 +58,28 @@ describe("layout: same as the photo", () => {
     expect(layout(1920, 1080, "16:9", null)).toMatchObject({ frameWidth: 1920, frameHeight: 1080, x: 0, y: 0 });
   });
 
+  it("keeps all four photo corners inside a centred circular profile mask", () => {
+    for (const w of [1, 15, 320, 4032, 20000]) {
+      for (const h of [1, 15, 480, 3024, 20000]) {
+        for (const width of [null, 400, 799, 800]) {
+          const l = layout(w, h, "1:1", width, true);
+          const radius = l.frameWidth / 2;
+          expect(l.frameHeight).toBe(l.frameWidth);
+          if (width) expect(l.frameWidth).toBe(width);
+          else if (Math.hypot(w, h) + 2 <= MAX_SIDE) expect([l.photoWidth, l.photoHeight]).toEqual([w, h]);
+          for (const x of [l.x, l.x + l.photoWidth]) {
+            for (const y of [l.y, l.y + l.photoHeight]) {
+              expect(Math.hypot(x - radius, y - radius)).toBeLessThanOrEqual(radius);
+            }
+          }
+          expect(l.photoWidth).toBeGreaterThan(0);
+          expect(l.photoHeight).toBeGreaterThan(0);
+          if (width) expect(Math.hypot(l.photoWidth, l.photoHeight)).toBeGreaterThan(width - 5);
+        }
+      }
+    }
+  });
+
   it("handles odd sizes and tiny images", () => {
     // Odd leftover: one more pixel below than above.
     expect(layout(5, 2, "1:1", null)).toEqual({ frameWidth: 5, frameHeight: 5, photoWidth: 5, photoHeight: 2, x: 0, y: 1, scale: 1 });
@@ -187,7 +209,7 @@ describe("blurred background helpers", () => {
 describe("drawOver", () => {
   it("copies opaque pixels at the offset and leaves the rest of the frame alone", () => {
     const frame = px(4, 3, [255, 255, 255, 255]);
-    drawOver(frame, px(2, 1, [10, 20, 30, 255]), 1, 1);
+    expect(drawOver(frame, px(2, 1, [10, 20, 30, 255]), 1, 1)).toBe(false);
     expect(at(frame, 0, 1)).toEqual([255, 255, 255, 255]);
     expect(at(frame, 1, 1)).toEqual([10, 20, 30, 255]);
     expect(at(frame, 2, 1)).toEqual([10, 20, 30, 255]);
@@ -197,13 +219,13 @@ describe("drawOver", () => {
 
   it("blends semi-transparent pixels and keeps transparency over a transparent frame", () => {
     const onWhite = px(1, 1, [255, 255, 255, 255]);
-    drawOver(onWhite, px(1, 1, [0, 0, 0, 128]), 0, 0);
+    expect(drawOver(onWhite, px(1, 1, [0, 0, 0, 128]), 0, 0)).toBe(true);
     expect(at(onWhite, 0, 0)).toEqual([127, 127, 127, 255]);
 
     const clear = px(2, 1);
     const half = px(2, 1, [200, 0, 0, 128]);
     half.data.set([9, 9, 9, 0], 4);
-    drawOver(clear, half, 0, 0);
+    expect(drawOver(clear, half, 0, 0)).toBe(false);
     expect(at(clear, 0, 0)).toEqual([200, 0, 0, 128]);
     expect(at(clear, 1, 0)).toEqual([0, 0, 0, 0]);
   });

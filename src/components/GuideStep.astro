@@ -1,0 +1,23 @@
+---
+import { guides, localGuide } from "../lib/guides";
+import type { Locale } from "../tools/types";
+const { locale, toolId, variantId } = Astro.props as { locale: Locale; toolId: string; variantId?: string };
+const relevant = guides.map((g) => localGuide(g, locale)).flatMap((guide) => {
+  const index = guide.steps.findIndex((s) => s.id === toolId && s.variant === variantId);
+  if (index < 0) return [];
+  return [{ guide, index, step: guide.steps[index]!, next: guide.steps[index + 1] }];
+});
+---
+{relevant.map(({guide, index, step, next}) => (
+  <aside hidden data-guide={guide.id} data-next-id={next?.id} data-next-path={next?.path} data-next-label={next?.label}>
+    <a href={guide.path}>{guide.title}</a>
+    <strong>{index + 1}/{guide.steps.length} · {step.label}</strong>
+    <p>{step.detail}</p>
+    {!next && <p>{guide.check}</p>}
+  </aside>
+))}
+<style>
+  aside { margin-bottom: var(--space-4); padding-inline-start: var(--space-4); border-left: 3px solid var(--color-accent); }
+  strong { display: block; margin-top: var(--space-2); }
+  p { max-width: 65ch; }
+</style>

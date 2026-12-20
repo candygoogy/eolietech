@@ -2,6 +2,8 @@
  * Organize PDF: thumbnails (PDF.js), reorder (drag or move buttons), rotate, delete pages,
  * then save a new PDF with pdf-lib. Nothing leaves the browser.
  */
+import { editHistory } from "../../lib/edit-history";
+import { resultActions } from "../../lib/result-actions";
 import type { PDFDocument } from "pdf-lib";
 import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createDropzone, downloadBlob, formatBytes, markEnter } from "../../lib/tool-ui";
@@ -97,6 +99,12 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     ),
   );
 
+  const edits = editHistory(actions.parentElement!, undoBtn, ctx, () => pages, (state) => {
+    pages = state;
+    edited();
+    status.set(tPlural(ctx, "organize.ready", pages.length, { pages: pages.length }));
+  }, () => busy);
+
   async function open(f: File) {
     reset();
     const gen = generation;
@@ -118,6 +126,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
       fileInfo.textContent = tPlural(ctx, "organize.fileInfo", pages.length, { name: f.name, pages: pages.length, size: formatBytes(f.size) });
       hint.hidden = false;
       actions.hidden = false;
+      edits.commit();
       render();
       status.set(tPlural(ctx, "organize.ready", pages.length, { pages: pages.length }));
     } catch (err) {
@@ -256,6 +265,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     saveBtn.disabled = busy || pages.length === 0;
     // While a saved PDF is offered (any edit hides it again), its Download is the one primary button.
     saveBtn.classList.toggle("btn--primary", resultBox.hidden === true);
+    edits.sync();
     undoBtn.disabled = busy || !doc || !changed();
     resetBtn.disabled = busy;
   }
@@ -274,6 +284,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   }
 
   function edited() {
+    edits.commit();
     resultBox.hidden = true;
     resultBox.replaceChildren();
     render();
@@ -338,7 +349,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         variant: "primary",
         onClick: () => downloadBlob(blob, name),
       });
-      resultBox.replaceChildren(dl);
+      resultBox.replaceChildren(dl, resultActions(ctx, blob, name));
       resultBox.hidden = false;
       status.set(tPlural(ctx, "organize.done", count, { pages: count }));
       busy = false;
@@ -361,6 +372,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     doc = null;
     file = null;
     pages = [];
+    edits.clear();
     observer?.disconnect();
     queue.length = 0;
     // Free the bitmaps now rather than whenever the canvases are collected.

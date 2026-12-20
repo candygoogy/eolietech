@@ -9,7 +9,9 @@ import { getEntry, render } from "astro:content";
 import Base from "../layouts/Base.astro";
 // Tool page styles ship only on tool pages (they were 61 to 80% unused elsewhere).
 import "../styles/tool.css";
+import "../styles/result-dialog.css";
 import JsonLd from "../components/JsonLd.astro";
+import GuideStep from "../components/GuideStep.astro";
 import { getDictionary, localePath, t } from "../i18n";
 import { pagePath } from "../i18n/routes";
 import { siteConfig } from "../site.config";
@@ -36,6 +38,10 @@ if (!entry || !baseEntry) {
   throw new Error(`Missing content for ${toolId}${variant ? `/${variant.id}` : ""} (${locale})`);
 }
 const { Content } = await render(entry);
+const sample = ["pdf-sign", "pdf-organize", "background-remover", "image-crop", "image-fit", "image-resize",
+  "image-target-size", "image-redact"].includes(toolId) || (toolId === "image-compress" && !variantId)
+  || (toolId === "ocr" && variantId !== "pdf");
+const share = ["image-compress", "image-fit", "image-resize", "image-target-size"].includes(toolId);
 const { title, description, h1, intro, howTo, faq } = entry.data;
 
 // Translations of this page: only locales that have reviewed content (no hreflang otherwise).
@@ -70,6 +76,9 @@ const variantRows = [
 
 // Strings shipped to the island: shared `tool.*` site strings, then the tool's own `ui` strings.
 const siteToolStrings = Object.fromEntries(Object.entries(getDictionary(locale)).filter(([k]) => k.startsWith("tool.")));
+for (const target of publishedTools()) {
+  siteToolStrings[`tool.next.${target.id}`] = t(locale, `tools.${target.id}.name`);
+}
 const strings = { ...siteToolStrings, ...baseEntry.data.ui, ...(variant ? entry.data.ui : {}) };
 
 // Open Graph card (public/og/<slug>.png, made by `npm run og`) and schema.org data. Variants sit
@@ -118,6 +127,7 @@ const structuredData = graph([
 
     <div class="container">
       <div class="tool-panel">
+        <GuideStep locale={locale} toolId={tool.id} variantId={variant?.id} />
         <div
           data-tool-root
           data-tool-id={tool.id}
@@ -133,6 +143,14 @@ const structuredData = graph([
             <p class="tool-shell__status" hidden>{t(locale, "tool.loading")}</p>
           </div>
         </div>
+        {(sample || share) && (
+          <div class="tool-extras">
+            {sample && <button type="button" class="btn btn--ghost" data-example>{t(locale, "tool.sample")}</button>}
+            {sample && <span aria-live="polite"></span>}
+            {share && <button type="button" class="btn btn--ghost" data-share-settings>{t(locale, "tool.copySettings")}</button>}
+            {share && <span aria-live="polite"></span>}
+          </div>
+        )}
         <noscript><p class="tool-note">{t(locale, "tool.noscript")}</p></noscript>
       </div>
       {
@@ -166,6 +184,18 @@ const structuredData = graph([
         <span>{t(locale, "toolPage.private")}</span>
         <a href={pagePath(locale, "security")}>{t(locale, "toolPage.verify")}</a>
       </p>
+      {["pdf-sign", "pdf-redact", "pdf-organize", "fattura-viewer", "ocr", "image-fit", "image-compress"].includes(toolId) && (
+        <details class="offline-check">
+          <summary>{t(locale, "toolPage.offline.title")}</summary>
+          <ol>
+            {["load", "disconnect", "repeat"].map((step) => <li>{t(locale, `toolPage.offline.${step}`)}</li>)}
+          </ol>
+          <p role="status" hidden data-connection
+            data-online={t(locale, "toolPage.offline.online")}
+            data-offline={t(locale, "toolPage.offline.offline")}></p>
+          <p>{t(locale, "toolPage.offline.note")}</p>
+        </details>
+      )}
       {/* Hidden until the tool has produced something: the script below reveals it on the first eolie:result. */}
       <p class="tool-page__private tool-page__source" data-star-ask hidden>
         <span>{t(locale, "toolPage.openSource")}</span>
@@ -235,6 +265,19 @@ const structuredData = graph([
 <script>
   import { mountTools } from "../lib/tool-mount";
   void mountTools();
+
+  const connection = document.querySelector<HTMLElement>("[data-connection]");
+  if (connection) {
+    const showConnection = () => {
+      connection.dataset.state = navigator.onLine ? "online" : "offline";
+      connection.textContent = navigator.onLine ? connection.dataset.online! : connection.dataset.offline!;
+      connection.hidden = false;
+    };
+    showConnection();
+    window.addEventListener("online", showConnection);
+    window.addEventListener("offline", showConnection);
+    window.addEventListener("pageshow", showConnection);
+  }
 
   // The GitHub star ask appears after the first result (tool-ui.ts fires eolie:result), not before.
   const starAsk = document.querySelector<HTMLElement>("[data-star-ask]");

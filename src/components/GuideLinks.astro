@@ -1,0 +1,19 @@
+---
+import { guides, localGuide } from "../lib/guides";
+import type { Locale } from "../tools/types";
+const { locale } = Astro.props as { locale: Locale };
+---
+<nav aria-labelledby="guides-title" class="guides">
+  <h2 id="guides-title">{locale === "it" ? "Guide passo passo" : "Step-by-step guides"}</h2>
+  <ul role="list">
+    {guides.map((guide) => {
+      const entry = localGuide(guide, locale);
+      return <li><a href={entry.path}>{entry.title} <span aria-hidden="true">→</span></a></li>;
+    })}
+  </ul>
+</nav>
+<style>
+  .guides { margin-block: var(--space-6); }
+  ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0 var(--space-5); list-style: none; padding: 0; }
+  a { display: flex; justify-content: space-between; gap: var(--space-3); align-items: center; min-height: var(--target-min); padding-block: var(--space-3); border-bottom: 1px dashed var(--color-border-strong); font-weight: 700; }
+</style>

@@ -1,36 +1,118 @@
-/*
- * Image to text only: the recognised text sits under its file row, full width, as a well on the row
- * (the panel surface, so it reads as a sheet laid on the row), keeping the line breaks Tesseract
- * found. Scrolls inside itself so a long PDF does not push the other files off screen.
- */
 .tool--ocr .tool-item > .ocr-result {
   grid-column: 1 / -1;
-  grid-row: 3;
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
   margin-top: var(--space-2);
+  container-type: inline-size;
+}
+
+.tool--ocr :is(.ocr-area, .ocr-editor, .ocr-review, .ocr-document) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.tool--ocr .ocr-stage {
+  position: relative;
+  justify-self: center;
+  max-width: 100%;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  background: white;
+}
+
+.tool--ocr .ocr-stage canvas {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(50svh, 30rem);
+}
+
+.tool--ocr .ocr-selection {
+  position: absolute;
+  border: 2px solid white;
+  outline: 1px solid black;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%), inset 0 0 0 1px black;
+  pointer-events: none;
+}
+
+.tool--ocr .ocr-edges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  gap: var(--space-2);
+}
+
+.tool--ocr .ocr-edges label {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.tool--ocr .ocr-edges input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .tool--ocr .ocr-text {
-  max-height: 20rem;
-  padding: var(--space-3) var(--space-4);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-3);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  overflow: auto;
-  overscroll-behavior: contain;
-  white-space: pre-wrap;
+  resize: vertical;
   overflow-wrap: anywhere;
-  font-size: var(--text-sm);
+  font-size: 1rem;
   line-height: 1.55;
 }
 
-.tool--ocr .ocr-text:focus-visible {
+.tool--ocr .ocr-source {
+  min-width: 0;
+}
+
+.tool--ocr .ocr-source canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tool--ocr .ocr-review {
+  gap: var(--space-4);
+}
+
+.tool--ocr .ocr-source[tabindex] {
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.tool--ocr .ocr-page {
+  max-height: 19rem;
+  overflow: auto;
+}
+
+@container (min-width: 36rem) {
+  .tool--ocr .ocr-review {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tool--ocr :is(.ocr-text, .ocr-page, .ocr-source):focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.tool--ocr .ocr-result > .tool-actions {
+.tool--ocr .ocr-result .tool-actions {
   justify-content: flex-start;
+}
+
+.tool--ocr .ocr-editor label {
+  margin-right: auto;
+  font-weight: 700;
 }
 
 .tool--ocr .tool-item .tool-progress {

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ENGINE_BYTES } from "./backend";
 import {
   type ChunkCache,
@@ -126,6 +126,26 @@ describe("model chunk loading", () => {
     cache.store.set("http://localhost/models/whisper-base/x.bin", new Uint8Array(1));
     await loadModel("demo", { fetch: f.fetchFn, cache, only: (p) => p === "config.json" });
     expect([...cache.store.keys()].map((k) => new URL(k).pathname).sort()).toEqual(["/models/demo/bbbb-0.bin", "/models/whisper-base/x.bin"]);
+  });
+
+  it("preserves installed offline model pins even if an online model update fails", async () => {
+    const f = fixture();
+    const cache = memoryCache();
+    const kept = ["/models/demo/old.bin", "/models/retired/y.bin"];
+    for (const path of [...kept, "/models/demo/unused.bin"]) {
+      cache.store.set(`http://localhost${path}`, new Uint8Array(1));
+    }
+    const match = vi.fn(async () => Response.json({ models: kept.map((path) => ({ path })) }));
+    vi.stubGlobal("caches", { match });
+    try {
+      const fetchModel = async (input: RequestInfo | URL) =>
+        String(input).endsWith("manifest.json") ? Response.json(f.manifest) : new Response(null, { status: 503 });
+      await expect(loadModel("demo", { fetch: fetchModel, cache })).rejects.toThrow("HTTP 503");
+      expect([...cache.store.keys()].map((key) => new URL(key).pathname)).toEqual(kept);
+      expect(match).toHaveBeenCalledWith("/offline-assets.json", { cacheName: "eolietech-offline" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("validates manifests and chunk sizes", () => {

@@ -92,6 +92,12 @@ test("/remove-background/ cuts out the subject on the device and caches the mode
   console.log(`[timing] background removal incl. first model load: ${Date.now() - started} ms`);
   await expect(page.getByText(/Running on your (processor|graphics card)/)).toBeVisible();
   await expect(item.locator("img.tool-item__thumb")).toBeVisible();
+  await item.locator(".result-preview").click();
+  const viewer = page.getByRole("dialog");
+  await expect(viewer.getByText(/640 × 427 px/)).toBeVisible();
+  await viewer.getByRole("slider").press("Home");
+  await expect(viewer.locator(".result-canvas img").first()).toHaveCSS("background-image", /conic-gradient/);
+  await viewer.getByRole("button", { name: "Close" }).click();
 
   const out = await download(page, item.getByRole("button", { name: /^Download/ }));
   expect(out.name).toBe("photo-no-bg.png");

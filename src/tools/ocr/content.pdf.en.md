@@ -7,7 +7,7 @@ howTo:
   - "Choose a scanned PDF or drop it on the box above."
   - "Pick the language of the document. Pages that already have text you can select are left as they are, unless you tick Also read pages that already have text."
   - "Press Read text and keep the tab open while it works through the pages. You can stop at any time."
-  - "Download the searchable PDF, named after your file with -ocr at the end, or just the text as a .txt file."
+  - "Check the text against each page. Corrections go into the copied text and .txt file. The searchable PDF keeps the original OCR layer."
 faq:
   - q: "Does the PDF look any different?"
     a: "No. The pages are copied over untouched: same scan, same size, same order. The text Tesseract recognised is added in invisible type, lined up with the words in the scan, so selecting, copying and searching work in any PDF reader. The file size barely changes."

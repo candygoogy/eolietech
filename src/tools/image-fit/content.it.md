@@ -102,6 +102,8 @@ Se ritagli un rettangolo in quadrato, perdi le estremità: i lati di una foto or
 
 ## Altri formati
 
+Per un quadrato con i bordi sfocati, lascia **1:1** e scegli **Foto sfocata**. Per un avatar tondo, [Ridimensiona la foto profilo](/it/ridimensionare-foto-profilo/) aggiunge un margine per tenere visibili gli angoli. Per un post verticale, [adatta la foto al 4:5](/it/adattare-immagine-4-5/) con lo sfondo sfocato già impostato a 1080 × 1350 px.
+
 Con i pulsanti di Formato passi in qualsiasi momento tra 1:1, 4:5, 16:9 e 9:16. Per copertine dei video e slide, [Adatta un'immagine al 16:9](/it/adattare-immagine-16-9/) parte già in 16:9; per storie, Reel e TikTok, [Adatta un'immagine al 9:16](/it/adattare-immagine-9-16/) parte in 9:16. Se vuoi cambiare solo il numero di pixel e tenere la forma della foto, usa [Ridimensiona le immagini](/it/ridimensionare-immagini/).
 
 ## Come funziona

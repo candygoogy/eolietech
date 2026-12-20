@@ -3,6 +3,8 @@ import Base from "../layouts/Base.astro";
 import SeaContours from "../components/SeaContours.astro";
 import Stamp from "../components/Stamp.astro";
 import ToolIndex from "../components/ToolIndex.astro";
+import ToolSearch from "../components/ToolSearch.astro";
+import GuideLinks from "../components/GuideLinks.astro";
 import { t } from "../i18n";
 import { pageAlternates, pagePath } from "../i18n/routes";
 import type { Locale } from "../tools/types";
@@ -22,6 +24,9 @@ const { locale } = Astro.props;
     <SeaContours />
   </header>
   <div class="container">
-    <ToolIndex locale={locale} level={2} detailed />
+    <ToolSearch locale={locale}>
+      <ToolIndex locale={locale} level={2} detailed />
+    </ToolSearch>
+    <GuideLinks locale={locale} />
   </div>
 </Base>

@@ -1,6 +1,6 @@
 ---
-title: "Reorder, rotate and delete PDF pages | Eolietech"
-description: "See every page of a PDF as a thumbnail, then reorder, rotate or delete pages and save a new file. Runs in your browser; nothing is uploaded."
+title: "Reorder PDF pages online for free, no upload | Eolietech"
+description: "Drag PDF thumbnails or use the keyboard to rearrange pages. Rotate scans, delete extra pages and save a new PDF on your device."
 h1: "Organize PDF pages"
 intro: "Fix a PDF page by page: put pages in the right order, turn sideways scans upright and drop the ones you do not need. You see a thumbnail of every page, and the file never leaves your device."
 howTo:
@@ -71,6 +71,12 @@ Everything runs in your browser. The thumbnails are drawn by PDF.js, the same re
 - **Undo all changes** restores the original order, rotation and every deleted page.
 
 When you save, you get a new PDF. The original file on your disk is left exactly as it was.
+
+## How to swap two pages
+
+To swap pages 2 and 3, choose **Earlier** under page 3. Check the thumbnails from left to right before saving. For a longer move, drag the thumbnail to its new position.
+
+Removing a page leaves the rest of the pages intact. To remove an address from a page you need to keep, [redact the PDF](/redact-pdf/) before sharing it.
 
 ## Good to know
 

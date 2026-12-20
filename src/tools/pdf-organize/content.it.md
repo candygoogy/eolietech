@@ -1,6 +1,6 @@
 ---
-title: "Riordinare, ruotare ed eliminare pagine PDF | Eolietech"
-description: "Vedi ogni pagina di un PDF come miniatura, poi riordina, ruota o elimina le pagine e salva un nuovo file. Funziona nel browser; non viene caricato niente."
+title: "Riordinare le pagine di un PDF online gratis | Eolietech"
+description: "Cambia l’ordine delle pagine trascinando le miniature o usando la tastiera. Ruota le scansioni, elimina le pagine in più e salva il PDF sul dispositivo."
 h1: "Organizzare le pagine di un PDF"
 intro: "Sistema un PDF pagina per pagina: metti le pagine nell'ordine giusto, raddrizza le scansioni storte ed elimina quelle che non ti servono. Vedi una miniatura di ogni pagina e il file non esce mai dal tuo dispositivo."
 howTo:
@@ -71,6 +71,12 @@ Tutto avviene nel tuo browser. Le miniature vengono disegnate da PDF.js, lo stes
 - **Annulla tutte le modifiche** ripristina l'ordine originale, la rotazione e tutte le pagine eliminate.
 
 Quando salvi, ottieni un nuovo PDF. Il file originale sul tuo disco resta esattamente com'era.
+
+## Come scambiare due pagine
+
+Per invertire le pagine 2 e 3, premi **Prima** sotto la pagina 3. Controlla le miniature da sinistra a destra prima di salvare. Per uno spostamento più lungo, trascina la miniatura nella nuova posizione.
+
+Se elimini una pagina, il contenuto delle altre rimane intatto. Per togliere un indirizzo da una pagina che vuoi tenere, [oscura il testo nel PDF](/it/oscurare-pdf/) prima di condividerlo.
 
 ## Buono a sapersi
 

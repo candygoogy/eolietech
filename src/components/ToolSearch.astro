@@ -1,0 +1,173 @@
+---
+import { toolSearchIndex } from "../lib/tool-search-index";
+import type { Locale } from "../tools/types";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = locale === "it"
+  ? {
+      label: "Cerca uno strumento",
+      clear: "Cancella",
+      none: "Nessun risultato. Prova con un formato come PDF o JPG.",
+      one: "1 risultato",
+      many: "{count} risultati",
+    }
+  : {
+      label: "Find a tool",
+      clear: "Clear",
+      none: "No matches. Try a file format like PDF or JPG.",
+      one: "1 result",
+      many: "{count} results",
+    };
+---
+
+<search hidden aria-labelledby="tool-search-label" data-tool-index={JSON.stringify(toolSearchIndex(locale))}>
+  <label id="tool-search-label" for="tool-query">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="10" cy="10" r="7"></circle>
+      <path d="m15 15 6 6"></path>
+    </svg>
+    {copy.label}
+  </label>
+  <div class="controls">
+    <input id="tool-query" type="search" placeholder="WhatsApp, 1080 × 1350, PDF…" autocomplete="off" spellcheck="false" maxlength="100" aria-controls="tool-results" />
+    <button hidden type="button" class="btn btn--ghost">{copy.clear}</button>
+  </div>
+  <p role="status" data-none={copy.none} data-one={copy.one} data-many={copy.many}></p>
+  <ul id="tool-results" role="list"></ul>
+</search>
+<div id="tool-directory"><slot /></div>
+
+<script>
+  import { searchTools, type SearchEntry } from "../lib/tool-search";
+
+  const search = document.querySelector<HTMLElement>("search[data-tool-index]")!;
+  const entries: SearchEntry[] = JSON.parse(search.dataset.toolIndex!);
+  const input = search.querySelector("input")!;
+  const clear = search.querySelector("button")!;
+  const status = search.querySelector("p")!;
+  const results = search.querySelector("ul")!;
+  const directory = document.getElementById("tool-directory")!;
+
+  function update() {
+    const active = Boolean(input.value.trim());
+    const matches = active ? searchTools(entries, input.value) : [];
+    clear.hidden = !input.value;
+    directory.hidden = active;
+    results.replaceChildren(...matches.map(({ label, href }) => {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = href;
+      link.textContent = label;
+      item.append(link);
+      return item;
+    }));
+    const { none, one, many } = status.dataset;
+    if (!active) status.textContent = "";
+    else if (!matches.length) status.textContent = none!;
+    else if (matches.length === 1) status.textContent = one!;
+    else status.textContent = many!.replace("{count}", String(matches.length));
+  }
+
+  function reset() {
+    input.value = "";
+    update();
+    input.focus();
+  }
+
+  input.addEventListener("input", update);
+  clear.addEventListener("click", reset);
+  search.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === "Escape" && input.value) {
+      event.preventDefault();
+      reset();
+      return;
+    }
+    if (event.target === input && event.key === "Enter") {
+      results.querySelector("a")?.click();
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const links = Array.from(results.querySelectorAll("a"));
+    if (!links.length || event.target === clear) return;
+    event.preventDefault();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    const index = event.target === input && step < 0 ? links.length : links.findIndex((link) => event.target === link);
+    (links[index + step] ?? input).focus();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) update();
+  });
+  update();
+  search.hidden = false;
+</script>
+
+<style>
+  search {
+    display: block;
+    margin-block-end: var(--space-5);
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-2);
+    font: 700 var(--text-base) var(--font-display);
+    font-stretch: 112%;
+  }
+
+  svg {
+    color: var(--color-accent);
+  }
+
+  .controls {
+    display: flex;
+    gap: var(--space-2);
+    max-inline-size: 40rem;
+  }
+
+  input {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  p {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  p:not(:empty) {
+    margin-block: var(--space-3) var(--space-2);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  ul :global(a) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-block-size: var(--target-min);
+    padding-block: var(--space-2);
+    border-block-end: 1px dashed var(--color-border-strong);
+    font-weight: 700;
+  }
+
+  ul :global(a)::after {
+    content: "→" / "";
+  }
+</style>

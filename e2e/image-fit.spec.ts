@@ -112,6 +112,121 @@ test("/make-image-square/ makes a square PNG and JPG of the whole photo", async 
   w.assertPrivate();
 });
 
+test("4:5 fits to 1080 × 1350 and processes another JPG offline", async ({ page, baseURL, context }) => {
+  const w = watch(page, baseURL!);
+  await open(page, "/fit-image-to-4-5/");
+  await expect(checked(page, "Shape")).toHaveText("4:5");
+  await expect(checked(page, "Background")).toHaveText("Blurred photo");
+  const files = page.locator('.tool-drop input[type="file"]');
+  await files.setInputFiles(fixture("sample.jpg"));
+  const rows = page.locator(".tool-item");
+  await done(rows.first());
+  await page.locator(".offline-check summary").click();
+  const connection = page.locator("[data-connection]");
+  await expect(connection).toHaveAttribute("data-state", "online");
+  await context.setOffline(true);
+  try {
+    await expect(connection).toHaveAttribute("data-state", "offline");
+    await files.setInputFiles({ name: "another.jpg", mimeType: "image/jpeg", buffer: await readFile(fixture("sample.jpg")) });
+    await done(rows.filter({ hasText: "another-fit.jpg" }));
+    const out = await download(page, page.getByRole("button", { name: "Download another-fit.jpg" }));
+    expect(pixelSize(out.bytes)).toEqual({ width: 1080, height: 1350 });
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect(connection).toHaveAttribute("data-state", "online");
+  w.assertPrivate();
+});
+
+test("profile photo has optional circular margins on mobile", async ({ page, baseURL }) => {
+  const w = watch(page, baseURL!);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await open(page, "/resize-profile-picture/");
+  const circle = page.getByRole("checkbox", { name: /circular margin/ });
+  await expect(circle).toBeChecked();
+  await option(page, "4:5").click();
+  await expect(circle).toBeHidden();
+  await option(page, "1:1").click();
+  await expect(circle).toBeChecked();
+  await page.locator('.tool-drop input[type="file"]').setInputFiles(fixture("sample.png"));
+  const row = page.locator(".tool-item").first();
+  await done(row);
+  const button = row.getByRole("button", { name: "Download sample-fit.png" });
+  const profile = await download(page, button);
+  expect(pixelSize(profile.bytes)).toEqual({ width: 800, height: 800 });
+  await circle.uncheck();
+  await done(row);
+  const square = await download(page, button);
+  expect(pixelSize(square.bytes)).toEqual({ width: 800, height: 800 });
+  expect(square.bytes.equals(profile.bytes)).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  w.assertPrivate();
+});
+
+test("a transparent 4:5 image keeps its new background even at the same dimensions", async ({ page }) => {
+  await open(page, "/fit-image-to-4-5/");
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1080;
+    c.height = 1350;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "purple";
+    ctx.fillRect(240, 300, 600, 750);
+    return c.toDataURL().split(",")[1]!;
+  });
+  await page.locator(".tool-drop input").setInputFiles({
+    name: "cutout.png", mimeType: "image/png", buffer: Buffer.from(png, "base64"),
+  });
+  const row = page.locator(".tool-item").first();
+  await done(row);
+  const out = await download(page, row.locator("button[data-main]"));
+  const alpha = await page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + data;
+    await img.decode();
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    return ctx.getImageData(0, 0, 1, 1).data[3];
+  }, out.bytes.toString("base64"));
+  expect(alpha).toBe(255);
+});
+
+test("the margin survives even when the input already measures 800 × 800", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, "/it/ridimensionare-foto-profilo/");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  for (const tab of await page.locator(".tool-variants__item").all()) {
+    expect(await tab.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  const data = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 800;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "red";
+    ctx.fillRect(0, 0, 800, 800);
+    return c.toDataURL("image/jpeg", 0.1).split(",")[1]!;
+  });
+  await page.locator('.tool-drop input[type="file"]').setInputFiles({
+    name: "logo.jpg", mimeType: "image/jpeg", buffer: Buffer.from(data, "base64"),
+  });
+  const row = page.locator(".tool-item").first();
+  await done(row);
+  const out = await download(page, row.locator("button[data-main]"));
+  const colours = await page.evaluate(async (jpeg) => {
+    const image = new Image();
+    image.src = "data:image/jpeg;base64," + jpeg;
+    await image.decode();
+    const c = document.createElement("canvas");
+    c.width = c.height = 800;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    return [10, 400].map((p) => ctx.getImageData(p, p, 1, 1).data[1]);
+  }, out.bytes.toString("base64"));
+  expect(colours[0]).toBeGreaterThan(240);
+  expect(colours[1]).toBeLessThan(15);
+});
+
 test("/fit-image-to-16-9/ starts on 16:9", async ({ page, baseURL }) => {
   const w = watch(page, baseURL!);
   await open(page, "/fit-image-to-16-9/");

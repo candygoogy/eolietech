@@ -11,7 +11,7 @@ export type HeicDecoder = (buffer: ArrayBuffer) => Promise<ImageData>;
  * A tool's own pixel step (image-fit), run on the decoded image in place of the resize or fit step.
  * It gets the job settings as posted, so a tool can carry its own fields on them.
  */
-export type Transform = (img: ImageData, settings: JobSettings) => Promise<ImageData>;
+export type Transform = (img: ImageData, settings: JobSettings) => Promise<{ image: ImageData; keepTransformed: boolean }>;
 
 /** What a tool's own encode step returns. Width and height default to the image it was given. */
 export interface EncodeResult {
@@ -63,8 +63,11 @@ export async function runJob(
     const sourceWidth = img.width;
     const sourceHeight = img.height;
     let notEnlarged = false;
+    let keepTransformed = false;
     if (transform) {
-      img = await transform(img, settings);
+      const transformed = await transform(img, settings);
+      img = transformed.image;
+      keepTransformed = transformed.keepTransformed;
     } else if (settings.resize) {
       const target = targetSize(img.width, img.height, settings.resize);
       notEnlarged = target.notEnlarged;
@@ -91,6 +94,7 @@ export async function runJob(
     };
     if (out.quality !== undefined) res.quality = out.quality;
     if (out.unchanged) res.unchanged = true;
+    if (keepTransformed) res.keepTransformed = true;
     if (firstFrameOnly) res.firstFrameOnly = true;
     return { res, transfer: [out.buffer] };
   } catch (err) {

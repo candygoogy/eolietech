@@ -10,6 +10,8 @@
  * open, so a deploy in the meantime cannot strand a marked-up document; the new file is reopened
  * and its pages counted before it is offered; and leaving the page with boxes not yet saved asks first.
  */
+import { editHistory } from "../../lib/edit-history";
+import { resultActions } from "../../lib/result-actions";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createDropzone, downloadBlob, formatBytes, markEnter } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
@@ -300,6 +302,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
       if (dropLabel) dropLabel.textContent = t("redact.drop.replace");
       editor.hidden = false;
       actions.hidden = false;
+      edits.commit();
       note.hidden = false;
       list.hidden = false;
       syncActions();
@@ -629,7 +632,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
           drag.bs.box = box;
           placeBox(p, drag.bs);
         }
-        changed();
+        changed(false);
         return;
       }
       const dx = (e.clientX - drag.sx) * k;
@@ -637,7 +640,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
       drag.bs.box = drag.handle ? resizeBox(drag.start, drag.handle, dx, dy, p.W, p.H) : moveBox(drag.start, dx, dy, p.W, p.H);
       drag.moved = true;
       placeBox(p, drag.bs);
-      changed();
+      changed(false);
     });
 
     const end = (e: PointerEvent) => {
@@ -651,11 +654,13 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
           removeBox(p, d.bs, false);
           return;
         }
+        edits.commit();
         d.bs.el.focus({ preventScroll: true });
         announce(t("redact.announce.added", { box: boxNumber(p, d.bs), page: p.n }));
         return;
       }
       delete d.bs.el.dataset.dragging;
+      edits.commit();
       if (d.moved) announce(describe(p, d.bs));
     };
     frame.addEventListener("pointerup", end);
@@ -906,7 +911,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         syncGuard();
       },
     });
-    resultBox.replaceChildren(dl);
+    resultBox.replaceChildren(dl, resultActions(ctx, blob, name));
     resultBox.hidden = false;
     markEnter(dl);
     applyBtn.classList.remove("btn--primary");
@@ -915,7 +920,23 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   }
 
   /** Boxes changed: a saved result no longer matches them. */
-  function changed() {
+  const edits = editHistory(tool, clearBtn, ctx,
+    () => pages.map((p) => ({ found: p.found, boxes: p.boxes.map((b) => b.box) })),
+    (state) => {
+      clearTimeout(announceTimer);
+      pages.forEach((p, i) => {
+        for (const bs of p.boxes) bs.el.remove();
+        p.boxes = [];
+        p.found = state[i]!.found;
+        for (const box of state[i]!.boxes) makeBox(p, box);
+        labelBoxes(p);
+      });
+      changed();
+      status.set("");
+    }, () => busy || !!list.querySelector("[data-dragging]"));
+
+  function changed(record = true) {
+    if (record) edits.commit();
     saved = false;
     if (result) {
       result = null;
@@ -935,6 +956,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
 
   function setBusy(on: boolean) {
     busy = on;
+    edits.sync();
     progress.hidden = !on;
     stopBtn.hidden = !on;
     for (const b of [applyBtn, resetBtn, searchBtn, ...quickBtns]) b.disabled = on;
@@ -963,6 +985,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     bytes = null;
     file = null;
     pages = [];
+    edits.clear();
     result = null;
     saved = false;
     list.replaceChildren();

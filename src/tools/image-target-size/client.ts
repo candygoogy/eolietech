@@ -3,6 +3,7 @@
  * and 200 KB). Each file is saved as JPG or WebP at the largest size and highest quality that fit; the
  * search, decoding and encoding run in ./worker.ts, so files never leave the browser.
  */
+import { settingsLink } from "../../lib/settings-link";
 import type { ToolCtx } from "../types";
 import { createBatch, numberField, selectField } from "../image-shared/batch-ui";
 import {
@@ -87,5 +88,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   // "change" fires on Enter, blur or the spinner, not on every keystroke.
   for (const control of [size.input, format.select]) control.addEventListener("change", update);
 
+  size.input.required = true;
+  settingsLink(el, ctx, { kb: size.input, format: format.select }, update);
   return () => batch.destroy();
 }

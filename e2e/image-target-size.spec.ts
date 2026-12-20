@@ -197,6 +197,22 @@ test("an impossible target fails that file with a clear message", async ({ page,
   w.assertPrivate();
 });
 
+test("the profile links lead to working 100 and 200 KB presets", async ({ page, baseURL }) => {
+  const w = watch(page, baseURL!);
+  const file = await photo(page);
+  for (const kb of [100, 200]) {
+    await open(page, "/resize-profile-picture/");
+    await page.locator(`.prose a[href="/compress-image-to-${kb}kb/"]`).click();
+    await expect(page.getByLabel("Target size (KB)")).toHaveValue(String(kb));
+    await page.locator('.tool-drop input[type="file"]').setInputFiles(file);
+    const row = page.locator(".tool-item").first();
+    await done(row);
+    const out = await download(page, row.getByRole("button", { name: "Download photo-compressed.jpg" }));
+    expect(out.bytes.length).toBeLessThanOrEqual(kb * 1000);
+  }
+  w.assertPrivate();
+});
+
 test("/it/comprimere-foto-a-100kb/ works in Italian at 360px without sideways scrolling", async ({ page, baseURL }) => {
   const w = watch(page, baseURL!);
   await page.setViewportSize({ width: 360, height: 800 });

@@ -1,11 +1,12 @@
 /**
- * Image fitter (base page /make-image-square/; variant presets for 16:9 and 9:16). Each whole photo
+ * Image fitter (base page /make-image-square/ and social presets). Each whole photo
  * is placed in a frame of the chosen shape over a white, black, coloured, blurred or transparent
  * background, instead of being cropped. Decoding, scaling, the blur and encoding run in ./worker.ts;
  * files never leave the browser.
  */
+import { settingsLink } from "../../lib/settings-link";
 import type { ToolCtx } from "../types";
-import { createBatch, domId, numberField, rangeField, selectField } from "../image-shared/batch-ui";
+import { checkField, createBatch, domId, numberField, rangeField, selectField } from "../image-shared/batch-ui";
 import { MAX_SIDE } from "../image-shared/formats";
 import { ASPECTS, layout } from "./fit";
 import {
@@ -109,6 +110,8 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   sizeAlert.className = "visually-hidden";
   sizeAlert.setAttribute("aria-live", "polite");
   size.append(sizeMode.wrap, width.wrap, sizeNote, sizeAlert);
+  const circle = initial.circle ? checkField(t("fit.circle"), true) : null;
+  if (circle) size.insertBefore(circle.wrap, sizeNote);
 
   // Save as (as in the resizer, without AVIF).
   const output = document.createElement("div");
@@ -127,6 +130,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
 
   const readForm = (): FitForm => ({
     aspect: shape.get(),
+    circle: circle?.input.checked ?? false,
     background: bg.get(),
     color: color.value,
     size: sizeMode.select.value as SizeChoice,
@@ -148,6 +152,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   const syncSize = () => {
     const form = readForm();
     width.wrap.hidden = form.size !== "width";
+    if (circle) circle.wrap.hidden = form.aspect !== "1:1";
     const w = frameWidth(form);
     if (w === undefined) {
       width.input.setAttribute("aria-invalid", "true");
@@ -206,10 +211,17 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   };
   // "input" keeps the note in step with typing; "change" (commit, blur, picker closed) re-runs.
   width.input.addEventListener("input", syncSize);
+  circle?.input.addEventListener("change", update);
   for (const { input } of [...shape.inputs.values(), ...bg.inputs.values()]) input.addEventListener("change", update);
   for (const control of [color, sizeMode.select, width.input, format.select, quality.input]) {
     control.addEventListener("change", update);
   }
 
+  settingsLink(el, ctx, {
+    format: format.select, quality: quality.input, size: sizeMode.select, width: width.input,
+    aspect: [...shape.inputs.values()].map(({ input }) => input),
+    background: [...bg.inputs.values()].map(({ input }) => input),
+    color, ...(circle ? { circle: circle.input } : {}),
+  }, update);
   return () => batch.destroy();
 }

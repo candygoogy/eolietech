@@ -134,6 +134,18 @@
 }
 
 /* Download, on the card itself, bottom left (the NOT SENT stamp holds the bottom right). */
+.post__compare {
+  position: absolute;
+  top: 8%;
+  left: 7%;
+  z-index: 3;
+  min-height: var(--target-min);
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
 .post__save {
   position: absolute;
   bottom: 9%;

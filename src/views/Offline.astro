@@ -1,0 +1,84 @@
+---
+import Base from "../layouts/Base.astro";
+import SeaContours from "../components/SeaContours.astro";
+import Stamp from "../components/Stamp.astro";
+import { useTranslations } from "../i18n";
+import { pageAlternates, pagePath } from "../i18n/routes";
+import type { Locale } from "../tools/types";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+---
+
+<Base locale={locale} title={t("offline.title")} description={t("offline.lede")} path={pagePath(locale, "offline")} alternates={pageAlternates("offline")}>
+  <header class="page-head container">
+    <h1>{t("offline.heading")}</h1>
+    <p class="lede">{t("offline.lede")}</p>
+    <Stamp class="page-head__stamp" text="Offline" ink="sea" tilt={-3} land="load" />
+    <SeaContours />
+  </header>
+
+  <div class="container container--narrow stack">
+    <section class="stack" id="installation">
+      <h2>{t("offline.install")}</h2>
+      <p>{t("offline.how")}</p>
+      <button class="btn" hidden id="install">{t("offline.install")}</button>
+    </section>
+    <section class="stack">
+      <h2>{t("offline.tools")}</h2>
+      <p>{t("offline.includes")}</p>
+      <strong id="tools-state" data-ready={t("offline.ready")} data-update={t("offline.new")}></strong>
+      <div class="btn-row">
+        <button class="btn btn--primary" hidden id="save" data-save={t("offline.save")} data-update={t("offline.update")}>{t("offline.save")}</button>
+        <a class="btn" id="open-tools" hidden href={pagePath(locale, "tools")}>{t("offline.open")}</a>
+        <button class="btn btn--ghost" hidden id="remove">{t("offline.remove")}</button>
+      </div>
+    </section>
+    <section class="stack">
+      <h2>{t("offline.models")}</h2>
+      <p>{t("offline.extra")}</p>
+      <strong id="models-state" data-ready={t("offline.saved")}></strong>
+      <div class="btn-row">
+        <button class="btn" hidden id="saveModels">{t("offline.saveModels")}</button>
+        <button class="btn btn--ghost" hidden id="removeModels">{t("offline.removeModels")}</button>
+      </div>
+    </section>
+    <div id="feedback" data-connect={t("offline.connect")} data-error={t("offline.error")}
+      data-working={t("offline.working")} data-done={t("offline.done")} data-unavailable={t("offline.unavailable")}>
+      <p role="status" id="message"></p>
+      <progress hidden aria-label={t("offline.heading")}></progress>
+    </div>
+    <noscript>{t("offline.unavailable")}</noscript>
+    <p>{t("offline.storage")}</p>
+  </div>
+</Base>
+
+<script>
+  import "../scripts/offline";
+</script>
+
+<style>
+  section {
+    padding-block: var(--space-4);
+    border-block-start: var(--border-width) solid var(--color-border);
+  }
+
+  strong, progress {
+    display: block;
+    font-variant-numeric: tabular-nums;
+  }
+
+  progress {
+    inline-size: 100%;
+    accent-color: var(--color-accent);
+  }
+
+  p {
+    max-inline-size: 68ch;
+    text-wrap: pretty;
+  }
+</style>

@@ -213,6 +213,89 @@ test("a sideways phone photo is cropped where the preview shows it", async ({ pa
   w.assertPrivate();
 });
 
+test("Instagram exports the same upright crop at full resolution and 1080 × 1350", async ({ page, baseURL }) => {
+  const w = watch(page, baseURL!);
+  await openTool(page, "/crop-image-for-instagram/");
+  await choose(page, { name: "phone.jpg", mimeType: "image/jpeg", buffer: await sidewaysJpeg() });
+  const size = page.getByRole("combobox", { name: "Export size" });
+  await expect(size).toHaveValue("full");
+  expect(await fields(page)).toEqual([0, 2, 48, 60]);
+  await setField(page, /^width/i, 24);
+  await setField(page, /left/i, 6);
+  await setField(page, /top/i, 27);
+  await page.getByRole("combobox", { name: "Save as" }).selectOption("png");
+  const native = await cropAndDownload(page);
+  expect(pngSize(native.bytes)).toEqual({ width: 24, height: 30 });
+
+  await size.selectOption({ label: "1080 × 1350 px" });
+  await expect(page.getByRole("button", { name: /^Download / })).toBeHidden();
+  expect(await fields(page)).toEqual([6, 27, 24, 30]);
+  const exact = await cropAndDownload(page);
+  expect(pngSize(exact.bytes)).toEqual({ width: 1080, height: 1350 });
+  await expect(page.getByRole("status").filter({ hasText: "Cropped to" })).toContainText("1080 × 1350 px");
+
+  // The chosen 24 × 30 area scales by 45. Compare pixel centres in each quadrant
+  // with the upright source preview to catch scaling the whole photo or rotating twice.
+  const error = await page.locator(".crop-canvas").evaluate(async (canvas: HTMLCanvasElement, png) => {
+    const source = canvas.getContext("2d")!;
+    const img = new Image();
+    img.src = "data:image/png;base64," + png;
+    await img.decode();
+    const output = document.createElement("canvas");
+    output.width = img.width;
+    output.height = img.height;
+    const g = output.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    let max = 0;
+    for (const x of [3, 20]) {
+      for (const y of [3, 26]) {
+        const expected = source.getImageData(6 + x, 27 + y, 1, 1).data;
+        const actual = g.getImageData(45 * x + 22, 45 * y + 22, 1, 1).data;
+        for (let k = 0; k < 4; k++) max = Math.max(max, Math.abs(actual[k]! - expected[k]!));
+      }
+    }
+    return max;
+  }, exact.bytes.toString("base64"));
+  expect(error).toBeLessThan(5);
+
+  await page.locator(".crop-aspect__option", { hasText: "Free" }).click();
+  expect(await fields(page)).toEqual([6, 27, 24, 30]);
+  await expect(size).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Download / })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Crop image" })).toBeVisible();
+  await page.locator(".crop-aspect__option", { hasText: "4:5" }).click();
+  await expect(size).toHaveValue("full");
+  await size.selectOption("instagram");
+  await page.getByRole("button", { name: "Rotate ratio to 5:4" }).click();
+  await expect(size).toBeHidden();
+  await page.getByRole("button", { name: "Rotate ratio to 4:5" }).click();
+  await expect(size).toHaveValue("full");
+  w.assertPrivate();
+});
+
+test("the Italian Instagram crop scales down and resets the export size on starting over", async ({ page, baseURL }) => {
+  const w = watch(page, baseURL!);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTool(page, "/it/ritagliare-foto-per-instagram/");
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 1500;
+    return canvas.toDataURL("image/jpeg").split(",")[1]!;
+  });
+  await choose(page, { name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from(photo, "base64") });
+  const size = page.getByRole("combobox", { name: "Dimensioni finali" });
+  await expect(size.locator("option:checked")).toHaveText("Piena risoluzione");
+  await size.selectOption("instagram");
+  await page.getByRole("button", { name: "Ritaglia", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Ritagliata" })).toContainText("1080 × 1350 px", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Ricomincia" }).click();
+  await choose(page, fixture("sample.jpg"));
+  await expect(size).toHaveValue("full");
+  await expect(page.getByRole("button", { name: /^Scarica / })).toBeHidden();
+  w.assertPrivate();
+});
+
 test("Italian page crops too", async ({ page, baseURL }) => {
   const w = watch(page, baseURL!);
   await openTool(page, "/it/ritagliare-immagini/");

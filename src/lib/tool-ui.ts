@@ -96,6 +96,15 @@ export function formatBytes(bytes: number, locale?: string): string {
   return `${number} ${units[i]}`;
 }
 
+// A transferred file enters through the same checks as a drop, once the new tool is mounted.
+const receivers = new WeakMap<HTMLElement, (file: File) => boolean>();
+
+export function receiveFile(root: HTMLElement, file: File): boolean {
+  const zone = root.querySelector<HTMLElement>(".tool-drop");
+  if (!zone || zone.closest("[hidden],[inert]")) return false;
+  return receivers.get(zone)?.(file) ?? false;
+}
+
 export interface DropzoneOptions {
   /** <input accept> value, e.g. "image/jpeg,image/png,.heic". */
   accept: string;
@@ -137,9 +146,18 @@ export function createDropzone(opts: DropzoneOptions): HTMLLabelElement {
   const take = (list: FileList | File[] | null | undefined) => {
     const files = Array.from(list ?? []);
     if (files.length === 0) return;
-    opts.onFiles(filterFiles(opts.multiple ? files : files.slice(0, 1), opts.accept, ctx));
+    const intake = filterFiles(opts.multiple ? files : files.slice(0, 1), opts.accept, ctx);
+    if (intake.ok.length) zone.dispatchEvent(new Event("eolie:intake"));
+    opts.onFiles(intake);
   };
 
+  receivers.set(zone, (file) => {
+    const intake = filterFiles([file], opts.accept, ctx);
+    if (!intake.ok.length) return false;
+    zone.dispatchEvent(new Event("eolie:intake"));
+    opts.onFiles(intake);
+    return true;
+  });
   input.addEventListener("change", () => {
     take(input.files);
     input.value = "";
@@ -160,7 +178,7 @@ export function createDropzone(opts: DropzoneOptions): HTMLLabelElement {
       return;
     }
     // A hidden or inert zone (tool busy, or swapped out) takes nothing, same as a drop would.
-    if (zone.closest("[hidden],[inert]") || isEditable(e.target)) return;
+    if (zone.closest("[hidden],[inert]") || document.querySelector("dialog[open]") || isEditable(e.target)) return;
     const files = e.clipboardData?.files;
     if (!files || files.length === 0) return;
     e.preventDefault();

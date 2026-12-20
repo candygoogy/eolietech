@@ -7,7 +7,7 @@ howTo:
   - "Scegli un PDF scansionato o trascinalo nel riquadro qui sopra."
   - "Scegli la lingua del documento. Le pagine con testo già selezionabile restano come sono, a meno che tu non spunti Leggi anche le pagine che hanno già del testo."
   - "Premi Leggi il testo e tieni aperta la scheda mentre scorre le pagine. Puoi fermarlo quando vuoi."
-  - "Scarica il PDF ricercabile, che ha il nome del tuo file con -ocr alla fine, oppure solo il testo come file .txt."
+  - "Controlla il testo confrontandolo con ogni pagina. Le correzioni finiscono nel testo copiato e nel file .txt. Il PDF ricercabile mantiene il testo riconosciuto inizialmente."
 faq:
   - q: "Il PDF cambia aspetto?"
     a: "No. Le pagine vengono copiate intatte: stessa scansione, stesse dimensioni, stesso ordine. Il testo riconosciuto da Tesseract viene aggiunto con caratteri invisibili, allineato alle parole della scansione, così selezionare, copiare e cercare funzionano in qualsiasi lettore PDF. Il peso del file cambia appena."

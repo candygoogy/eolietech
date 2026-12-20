@@ -4,6 +4,7 @@
  * is that page drawn by PDF.js with the label laid over it in SVG, using the same layout as the writer
  * (./layout.ts), so changing a setting never re-renders the page. Nothing leaves the device.
  */
+import { resultActions } from "../../lib/result-actions";
 import type { PDFDocument } from "pdf-lib";
 import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createDropzone, downloadBlob, formatBytes, markEnter } from "../../lib/tool-ui";
@@ -178,6 +179,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     onClick: () => result && downloadBlob(result.blob, result.name),
   });
   downloadBtn.hidden = true;
+  let nextActions: HTMLElement | undefined;
   const resetBtn = button(t("tool.reset"), { variant: "ghost", onClick: startOver });
   const actions = h("div", { className: "tool-actions", hidden: true }, runBtn, downloadBtn, resetBtn);
   const progress = h("progress", { className: "tool-progress", hidden: true, "aria-label": t("numbers.working") });
@@ -265,6 +267,8 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
 
   function invalidate() {
     if (!result) return;
+    nextActions?.remove();
+    nextActions = undefined;
     result = null;
     downloadBtn.hidden = true;
     runBtn.hidden = false;
@@ -413,6 +417,8 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
       downloadBtn.textContent = t("numbers.download", { name: result.name });
       runBtn.hidden = true;
       downloadBtn.hidden = false;
+      nextActions = resultActions(ctx, result.blob, result.name);
+      downloadBtn.after(nextActions);
       markEnter(downloadBtn);
     } catch (err) {
       if (gen !== generation) return;
@@ -443,6 +449,8 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     label.textContent = "";
     caption.textContent = "";
     firstInput.value = "1";
+    nextActions?.remove();
+    nextActions = undefined;
     result = null;
     downloadBtn.hidden = true;
     editor.hidden = true;

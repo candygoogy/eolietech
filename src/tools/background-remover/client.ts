@@ -5,6 +5,7 @@
  */
 import { createDropzone, downloadBlob, downloadZip, formatBytes } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
+import { continueButton, previewButton } from "../../lib/result-actions";
 import { detectDevice, ENGINE_BYTES, rememberWasm, retryDevice, type Device } from "../ai-shared/backend";
 import { button, errorRegion, h, statusRegion } from "../ai-shared/dom";
 import { firstDownloadBytes } from "../ai-shared/model-files";
@@ -130,6 +131,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
               ariaLabel: t("bg.downloadLabel", { name }),
               onClick: () => downloadBlob(blob, name),
             }),
+            continueButton(ctx, blob, name),
           );
         }
         if (!busy) {
@@ -154,7 +156,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         const li = h(
           "li",
           { className: "tool-item", "data-state": e.state },
-          thumb,
+          e.output && e.preview ? previewButton(ctx, e.output, outputName(e.file.name), thumb, e.file) : thumb,
           h("span", { className: "tool-item__name", text: e.file.name }),
           h("span", { className: "tool-item__meta", text: meta }),
           h("span", { className: "tool-actions" }, ...controls),

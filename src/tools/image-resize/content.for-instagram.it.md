@@ -32,7 +32,7 @@ Il feed di Instagram è pensato per immagini larghe 1080 pixel, e le foto più l
 
 Il ridimensionamento mantiene la forma di ogni foto: un'orizzontale 3:2 resta 3:2, solo più piccola. Se vuoi un post quadrato o in 4:5, ritaglia prima la foto in quella forma con [Ritagliare immagini](/it/ritagliare-immagini/), poi torna qui per impostare la larghezza.
 
-Potresti anche scegliere Larghezza e altezza, scrivere 1080 × 1350 e togliere la spunta a Mantieni le proporzioni, ma la foto verrebbe deformata per riempire il riquadro. Quasi sempre quello che ti serve è un ritaglio.
+Per far entrare tutti in una foto di gruppo, [adatta la foto intera a 1080 × 1350](/it/adattare-immagine-4-5/). Lo sfondo riempie gli spazi vuoti e la foto conserva le sue proporzioni.
 
 ## Come funziona
 

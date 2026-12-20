@@ -3,7 +3,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { degrees, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { PdfToolError } from "../pdf-shared/pdf-errors";
-import { loadPdf, pageViews, signPdf } from "./writer";
+import { inspectForm, loadPdf, pageViews, signPdf } from "./writer";
 
 /** A tiny RGBA PNG (one opaque dark pixel, then transparent ones). */
 function png(width: number, height: number): Uint8Array {
@@ -66,6 +66,40 @@ async function pageText(bytes: Uint8Array, page: number): Promise<string> {
 }
 
 describe("signPdf", () => {
+  it("distinguishes plain pages and empty form dictionaries from interactive fields", async () => {
+    const doc = await loadPdf(await makePdf());
+    expect(inspectForm(doc)).toEqual({ interactive: false, widgets: [[], []], editable: [], blocked: null });
+    expect(doc.catalog.has(PDFName.of("AcroForm"))).toBe(false);
+    doc.getForm();
+    expect(inspectForm(doc).interactive).toBe(false);
+  });
+
+  it("locates a widget whose subtype is an indirect PDF object", async () => {
+    const doc = await loadPdf(await makePdf());
+    const page = doc.getPage(0);
+    doc.getForm().createTextField("name").addToPage(page, { x: 100, y: 180, width: 100, height: 40, borderWidth: 0 });
+    const widget = doc.context.lookup(page.node.Annots()!.get(0), PDFDict);
+    widget.set(PDFName.of("Subtype"), doc.context.register(PDFName.of("Widget")));
+    const loaded = await loadPdf(await doc.save({ updateFieldAppearances: false }));
+    expect(inspectForm(loaded).widgets[0]).toEqual([{ x: 100, y: 180, w: 100, h: 40 }]);
+  });
+
+  it("locates a field on a cropped rotated page without changing its value on export", async () => {
+    const doc = await loadPdf(await makePdf());
+    const field = doc.getForm().createTextField("name");
+    field.setText("Ada");
+    field.addToPage(doc.getPage(1), { x: 100, y: 120, width: 140, height: 24, borderWidth: 0 });
+    const loaded = await loadPdf(await doc.save());
+    const form = inspectForm(loaded);
+    expect(form).toMatchObject({ interactive: true, widgets: [[], [{ x: 80, y: 50, w: 24, h: 140 }]] });
+    const out = await signPdf(loaded, { line: png(16, 8) }, [
+      { page: 1, image: "line", rect: { x: 200, y: 240, w: 36, h: 18 } },
+    ]);
+    const saved = await loadPdf(out);
+    expect(inspectForm(saved)).toEqual(form);
+    expect(saved.getForm().getTextField("name").getText()).toBe("Ada");
+  });
+
   it("reports each page's displayed size", async () => {
     const doc = await loadPdf(await makePdf());
     expect(pageViews(doc)).toEqual([
@@ -93,6 +127,19 @@ describe("signPdf", () => {
     expect(doc.getPage(1).getCropBox()).toEqual({ x: 50, y: 40, width: 400, height: 500 });
 
     expect(await pageText(out, 1)).toContain("Contract page one");
+    expect(await pageText(out, 2)).toContain("Signature goes here");
+  });
+
+  it("keeps independent line images separate on a rotated page without a signature", async () => {
+    const doc = await loadPdf(await makePdf());
+    const out = await signPdf(doc, { "text-1": png(48, 9), "text-2": png(120, 9) }, [
+      { page: 1, image: "text-1", rect: { x: 40, y: 60, w: 96, h: 18 } },
+      { page: 1, image: "text-2", rect: { x: 40, y: 90, w: 240, h: 18 } },
+    ]);
+    const filled = await PDFDocument.load(out);
+    expect(images(filled, 0)).toHaveLength(0);
+    expect(images(filled, 1).map((s) => s.dict.get(PDFName.of("Width"))?.toString())).toEqual(["48", "120"]);
+    expect(filled.getPage(1).getRotation().angle).toBe(90);
     expect(await pageText(out, 2)).toContain("Signature goes here");
   });
 

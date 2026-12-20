@@ -1,11 +1,8 @@
-/**
- * Sign PDF writer (pdf-lib, DOM-free, unit-tested in Node). It only adds images: each distinct PNG is
- * embedded once and drawn wherever it was placed. Page content, text, forms and metadata are left as
- * they were (pdf-lib wraps the existing content in q/Q first, so the images land in plain page space).
- * The client imports this module lazily, so pdf-lib loads only when a file is opened.
- */
+/** Write edited native fields and overlay images in the browser. Imported lazily after file selection. */
 import { degrees, type PDFDocument, type PDFImage } from "pdf-lib";
 import { toRotation, viewSize, visibleBox, type Size, type ViewRect } from "../pdf-shared/page-box";
+import { protectedForm, writeFields } from "./forms";
+export { inspectForm, FieldWriteError } from "./forms";
 import { drawParams } from "./geometry";
 
 export { loadPdf } from "../pdf-shared/pdf-ops";
@@ -24,8 +21,13 @@ export function pageViews(doc: PDFDocument): Size[] {
   return doc.getPages().map((p) => viewSize(visibleBox(p.getMediaBox(), p.getCropBox()), toRotation(p.getRotation().angle)));
 }
 
-/** Draw the placements onto `doc` and save it. `images` maps keys to PNG bytes. */
-export async function signPdf(doc: PDFDocument, images: Record<string, Uint8Array>, placements: Placement[]): Promise<Uint8Array> {
+export async function signPdf(
+  doc: PDFDocument, images: Record<string, Uint8Array>, placements: Placement[],
+  changes: ReadonlyMap<string, string> = new Map(),
+): Promise<Uint8Array> {
+  const blocked = protectedForm(doc);
+  if (blocked) throw new Error(`pdf-sign: ${blocked}`);
+  writeFields(doc, changes);
   const pages = doc.getPages();
   const embedded = new Map<string, PDFImage>();
   for (const p of placements) {
@@ -41,6 +43,6 @@ export async function signPdf(doc: PDFDocument, images: Record<string, Uint8Arra
     const d = drawParams(p.rect, box, toRotation(page.getRotation().angle));
     page.drawImage(image, { x: d.x, y: d.y, width: d.width, height: d.height, rotate: degrees(d.rotate) });
   }
-  // Leave form fields exactly as they were (pdf-lib would otherwise redraw their appearances).
+  // Only the edited fields needed new appearances.
   return doc.save({ useObjectStreams: true, updateFieldAppearances: false });
 }

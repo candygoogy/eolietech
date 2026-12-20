@@ -66,6 +66,10 @@ test("a photo dropped on the postcard is compressed on the device", async ({ pag
   await expect(card.locator(".postmark__mid")).toHaveText(/^[−+±]\d+%$/);
   await expect(card.locator(".post__status")).toContainText(/processed on this device|did not get smaller/);
   await expect(card.getByRole("link", { name: "more options" })).toHaveAttribute("href", "/compress-image/");
+  await card.getByRole("button", { name: /Compare before and after/ }).click();
+  await expect(page.getByRole("dialog").getByRole("slider")).toBeVisible();
+  await expect(page.getByRole("dialog").locator(".result-continue")).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // A tiny fixture may not get smaller; the button then reads "Download anyway". Either way it saves a JPG.
   const save = card.getByRole("button", { name: /^Download/ });
@@ -80,6 +84,11 @@ test("a photo dropped on the postcard is compressed on the device", async ({ pag
   await card.locator('input[type="file"]').setInputFiles(path.join(FIXTURES, "sample.png"));
   await expect(card.locator(".post__name")).toHaveText("sample.png", { timeout: 60_000 });
   await expect(card).toHaveAttribute("data-post", "done", { timeout: 60_000 });
+  await expect(card.locator(".post__compare")).toHaveCount(1);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect(card).toHaveAttribute("data-post", "idle");
+  await expect(card.locator(".post__photo")).not.toHaveAttribute("src", /^blob:/);
+  await expect(card.locator(".post__compare")).toHaveCount(0);
   w.assertPrivate();
 });
 

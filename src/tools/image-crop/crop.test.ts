@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  ASPECTS,
   aspectFromPreset,
   classifyError,
   clampRect,
   croppedName,
   fitAspect,
+  instagramSize,
   moveRect,
   nudge,
   ratioLabel,
@@ -20,6 +22,19 @@ const H = 3000;
 const inside = (r: Rect, w = W, h = H) => r.x >= 0 && r.y >= 0 && r.w >= 1 && r.h >= 1 && r.x + r.w <= w && r.y + r.h <= h;
 
 describe("aspect choices", () => {
+  it("offers a fixed export only for the portrait 4:5 ratio", () => {
+    for (const aspect of ASPECTS) {
+      for (const turned of [false, true]) {
+        const target = instagramSize(aspect, turned);
+        if (ratioLabel(aspect, turned) === "4:5") {
+          expect(target).toEqual({ width: 1080, height: 1350 });
+        } else {
+          expect(target).toBeNull();
+        }
+      }
+    }
+  });
+
   it("reads the variant preset and falls back to free", () => {
     expect(aspectFromPreset({ aspect: "1:1" })).toBe("1:1");
     expect(aspectFromPreset({ aspect: "16:9" })).toBe("16:9");

@@ -5,6 +5,8 @@
  * redacts the full-resolution pixels in ./worker.ts. Boxes are drawn, moved, resized and removed
  * with a mouse, a finger or the keyboard. Nothing leaves the browser.
  */
+import { editHistory } from "../../lib/edit-history";
+import { resultActions } from "../../lib/result-actions";
 import { createDropzone, downloadBlob, formatBytes } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
 import { button, errorRegion, h, statusRegion } from "../ai-shared/dom";
@@ -221,6 +223,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     onClick: () => result && downloadBlob(result.blob, result.name),
   });
   downloadBtn.hidden = true;
+  let nextActions: HTMLElement | undefined;
   const startOverBtn = button(t("tool.reset"), { variant: "ghost", onClick: startOver });
   const actions = h("div", { className: "tool-actions", hidden: true }, saveBtn, downloadBtn, startOverBtn);
   const flattenedNote = h("p", { className: "tool-note", hidden: true, text: t("redact.flattened") });
@@ -281,6 +284,8 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   /** The result no longer matches the boxes or the settings: offer Save again. */
   function invalidate() {
     if (result && result.key === settingsKey()) return;
+    nextActions?.remove();
+    nextActions = undefined;
     result = null;
     downloadBtn.hidden = true;
     saveBtn.hidden = false;
@@ -430,6 +435,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
 
   /** Boxes changed: repaint the preview, and a saved result no longer matches. */
   function changed() {
+    if (!drag) edits.commit();
     scheduleRender();
     invalidate();
   }
@@ -439,6 +445,15 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     | { kind: "draw"; pointerId: number; x0: number; y0: number; cx: number; cy: number; bs: BoxState | null }
     | { kind: "edit"; pointerId: number; bs: BoxState; handle: Handle | null; start: Box; sx: number; sy: number; scale: number };
   let drag: Drag | null = null;
+  const edits = editHistory(tool, startOverBtn, ctx, () => boxes.map((b) => b.box), (state) => {
+    clearTimeout(announceTimer);
+    for (const bs of boxes) bs.el.remove();
+    boxes = [];
+    for (const box of state) makeBox(box);
+    labelBoxes();
+    changed();
+    status.set("");
+  }, () => busy || !!drag);
 
   frame.addEventListener("pointerdown", (e) => {
     if (drag || !src || busy || (e.pointerType === "mouse" && e.button !== 0)) return;
@@ -497,11 +512,13 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         removeBox(d.bs, false);
         return;
       }
+      edits.commit();
       d.bs.el.focus({ preventScroll: true });
       announce(t("redact.announce.added", { box: boxNumber(d.bs) }));
       return;
     }
     delete d.bs.el.dataset.dragging;
+    edits.commit();
     if (!sameRect(d.start, d.bs.box)) announce(describe(d.bs));
   };
   frame.addEventListener("pointerup", endDrag);
@@ -569,6 +586,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
 
   function setBusy(on: boolean) {
     busy = on;
+    edits.sync();
     progress.hidden = !on;
     if (on) progress.removeAttribute("value");
     for (const b of [saveBtn, startOverBtn, addBtn]) b.disabled = on;
@@ -577,8 +595,11 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   }
 
   function clearImage() {
+    edits.clear();
     file = null;
     src = null;
+    nextActions?.remove();
+    nextActions = undefined;
     result = null;
     for (const bs of boxes) bs.el.remove();
     boxes = [];
@@ -650,6 +671,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     if (dropLabel) dropLabel.textContent = t("redact.drop.replace");
     editor.hidden = false;
     actions.hidden = false;
+    edits.commit();
     saveBtn.hidden = false;
     downloadBtn.hidden = true;
   }
@@ -709,6 +731,8 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
       flattenedNote.hidden = !res.flattened;
       saveBtn.hidden = true;
       downloadBtn.hidden = false;
+      nextActions = resultActions(ctx, result.blob, result.name);
+      downloadBtn.after(nextActions);
     } catch (err) {
       console.error(err);
       const code = typeof err === "string" ? (err as RedactErrorCode) : "generic";

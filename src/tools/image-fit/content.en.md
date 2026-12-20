@@ -102,6 +102,8 @@ Cropping a rectangle to a square throws away the ends: the sides of a landscape 
 
 ## Other shapes
 
+For a square with soft edges, leave **1:1** selected and choose **Blurred photo**. For a round avatar, [resize a profile picture](/resize-profile-picture/) adds a margin so the corners stay visible. For a portrait post, [fit a photo to 4:5](/fit-image-to-4-5/) starts with a blurred background at 1080 × 1350 px.
+
 The Shape buttons switch between 1:1, 4:5, 16:9 and 9:16 at any time. For video thumbnails and slides, [Fit an image to 16:9](/fit-image-to-16-9/) opens at 16:9, and for Stories, Reels and TikTok, [Fit an image to 9:16](/fit-image-to-9-16/) opens at 9:16. To change only the number of pixels and keep the photo's shape, use [Resize images](/resize-image/).
 
 ## How it works

@@ -1,0 +1,8 @@
+---
+import TaskGuide from "../../views/TaskGuide.astro";
+import { guides, localGuide } from "../../lib/guides";
+export function getStaticPaths() {
+  return guides.map((entry) => ({ params: { guide: localGuide(entry, "en").slug }, props: { id: entry.id } }));
+}
+---
+<TaskGuide locale="en" id={Astro.props.id} />

@@ -23,6 +23,7 @@ interface Props {
 const { locale, compact = false } = Astro.props;
 const year = new Date().getFullYear();
 const links = [
+  { href: pagePath(locale, "offline"), label: t(locale, "footer.offline") },
   { href: pagePath(locale, "security"), label: t(locale, "footer.security") },
   { href: pagePath(locale, "privacy"), label: t(locale, "footer.privacy") },
   { href: pagePath(locale, "terms"), label: t(locale, "footer.terms") },

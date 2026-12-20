@@ -4,7 +4,7 @@
  * by the browser (EXIF rotation applied) and drawn on white; PDF pages are rendered by PDF.js at
  * 300 dpi (pixel-capped) and, for PDFs, the result is also a searchable copy: the original pages
  * plus an invisible text layer (./text-layer.ts). Pages that already have text are kept as they are
- * unless the user asks to read them too. Recognised text is only ever set with textContent.
+ * unless the user asks to read them too. Recognised text stays plain text in a textarea.
  *
  * Checks around the work: each PDF is opened when it is added, so one that needs a password, or is
  * locked against changes (its text can be read, but pdf-lib cannot write a searchable copy), is
@@ -13,6 +13,7 @@
  * made, or does not have the pages of the original, the text is kept and offered on its own; and
  * leaving the page with text not yet downloaded or copied asks first.
  */
+import { resultActions } from "../../lib/result-actions";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { Page } from "tesseract.js";
 import { tPlural } from "../../i18n/plural";
@@ -22,8 +23,10 @@ import { baseName, button, errorMessage, errorRegion, h, pdfBlob, readFile, stat
 import { PdfToolError, looksLikePdf } from "../pdf-shared/pdf-errors";
 import { pageSize } from "../pdf-to-image/plan";
 import type { ToolCtx } from "../types";
+import { areaPicker, preview } from "./area";
 import type { OcrEngine } from "./engine";
 import { linesFromBlocks, type PageLayer } from "./page-text";
+import { editor, pdfPreview } from "./review";
 import { coreVariant, defaultChoice, firstRunBytes, langBytes, langsFor, type LangChoice } from "./sizes";
 // Loaded by mountTools before mount (src/lib/tool-mount.ts), so only this tool's page fetches it.
 export { default as styles } from "./ocr.css?url";
@@ -55,8 +58,9 @@ interface Item {
   restricted?: boolean;
   /** The text was read but the searchable PDF could not be made. */
   pdfFailed?: boolean;
-  /** The result has been downloaded or copied. */
-  saved?: boolean;
+  savedText?: string;
+  picker?: ReturnType<typeof areaPicker>;
+  source?: { el: HTMLElement; dispose(): void };
   li: HTMLLIElement;
   meta: HTMLParagraphElement;
   progress: HTMLProgressElement;
@@ -176,15 +180,15 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
 
   /** Ask before leaving while files are being read or there is text not yet downloaded or copied. */
   function syncGuard() {
-    const unsaved = !destroyed && (running || items.some((i) => i.state === "done" && (i.text || i.pdf) && !i.saved));
+    const unsaved = !destroyed && (running || items.some((i) => i.state === "done" && (i.text || i.pdf) && i.savedText !== i.text));
     if (unsaved === guarding) return;
     guarding = unsaved;
     if (unsaved) window.addEventListener("beforeunload", warnUnload);
     else window.removeEventListener("beforeunload", warnUnload);
   }
 
-  function markSaved(...done: Item[]) {
-    for (const item of done) item.saved = true;
+  function markSaved(item: Item, text: string) {
+    item.savedText = text;
     syncGuard();
   }
 
@@ -229,7 +233,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         item.error = errorMessage(err, ctx, item.file.name);
       }
       // Read may have started on it while this check was waiting; the run then draws it.
-      if (!items.includes(item) || (item.state as State) === "working") return;
+      if (!items.includes(item) || !["pending", "error"].includes(item.state)) return;
       renderItem(item);
       if (!running) render();
     });
@@ -247,6 +251,27 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   }
 
   // ---------- intake ----------
+
+  /** Queue previews so a batch of large photos never needs all the decoded bitmaps at once. */
+  function prepareArea(item: Item) {
+    probes = probes.then(async () => {
+      const needed = () => !destroyed && items.includes(item) && item.state === "pending" && !item.picker;
+      if (!needed()) return;
+      try {
+        const bitmap = await createImageBitmap(item.file);
+        try {
+          if (!needed()) return;
+          item.picker = areaPicker(bitmap, item.file.name, ctx);
+          renderItem(item);
+        } finally {
+          bitmap.close();
+        }
+      } catch {
+        // Read still does its own format check and reports HEIC or a damaged image.
+        if (needed()) item.meta.append(" ", t("ocr.noPreview"));
+      }
+    });
+  }
 
   function add(intake: FileIntake) {
     const messages = intake.rejected.map((r) => r.reason);
@@ -278,6 +303,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
       list.append(item.li);
       renderItem(item);
       if (kind === "pdf") probe(item);
+      if (kind === "image") prepareArea(item);
     }
     if (files.length) preload(files.some((f) => kindOf(f) === "pdf"));
     render();
@@ -297,6 +323,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     status.set(t("ocr.engine.starting"));
     try {
       const { startEngine } = await chunk(() => import("./engine"));
+      check(gen);
       const next = await startEngine(langs, abort.signal, (e) => {
         if (gen !== generation) return;
         if (e.kind === "download") {
@@ -352,6 +379,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         status.set(tPlural(ctx, "ocr.summary.working", queue.length, { current: n + 1, total: queue.length }));
         if (item.kind === "pdf") await readPdf(item, eng, gen);
         else await readImage(item, eng, gen);
+        check(gen);
         item.state = "done";
       } catch (err) {
         if (err instanceof Stopped || gen !== generation) {
@@ -373,13 +401,17 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
           item.kind === "pdf" ? errorMessage(err, ctx, item.file.name) : t("ocr.error.image", { name: item.file.name });
         if (item.kind !== "pdf") console.error(err);
       }
+      item.picker?.dispose();
+      item.picker = undefined;
       renderItem(item);
     }
     if (destroyed) return;
     running = false;
     render(stoppedEarly ? "stopped" : undefined);
-    if (!stoppedEarly) (list.querySelector<HTMLButtonElement>('.tool-item[data-state="done"] .btn--primary') ?? startBtn).focus();
-    else if (!startBtn.hidden) startBtn.focus();
+    if (!stoppedEarly) {
+      const first = queue.find((item) => item.state === "done")?.result;
+      (first?.querySelector<HTMLElement>(".btn--primary:enabled") ?? first?.querySelector("textarea") ?? resetBtn).focus();
+    } else if (!startBtn.hidden) startBtn.focus();
   }
 
   function resetItem(item: Item) {
@@ -390,7 +422,10 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     item.skipped = [];
     item.confidence = undefined;
     item.pdfFailed = undefined;
-    item.saved = undefined;
+    item.source?.dispose();
+    item.source = undefined;
+    item.savedText = undefined;
+    if (item.kind === "image" && !item.picker && !destroyed) prepareArea(item);
   }
 
   /** The running loop notices (its engine call rejects or its next check throws), puts the current file back and ends. */
@@ -398,10 +433,8 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     if (!running) return;
     generation++;
     stopBtn.disabled = true;
-    abort.abort();
     renderTask?.cancel();
-    engine?.terminate();
-    engine = null;
+    releaseEngine();
   }
 
   const check = (gen: number) => {
@@ -424,26 +457,38 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
       item.kind = "heic";
       throw new Error("heic");
     }
-    const bitmap = await createImageBitmap(item.file);
     check(gen);
     const canvas = document.createElement("canvas");
     try {
-      const longest = Math.max(bitmap.width, bitmap.height);
-      let scale = longest < UPSCALE_BELOW ? 2 : 1;
-      scale = Math.min(scale, Math.sqrt(MAX_PIXELS / (bitmap.width * bitmap.height)));
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      const g = canvas.getContext("2d")!;
-      // Transparent screenshots: Tesseract reads dark text on white.
-      g.fillStyle = "#fff";
-      g.fillRect(0, 0, canvas.width, canvas.height);
-      g.imageSmoothingQuality = "high";
-      g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close();
+      const bitmap = await createImageBitmap(item.file);
+      try {
+        check(gen);
+        const { left, top, right, bottom } = item.picker?.area ?? { left: 0, top: 0, right: bitmap.width, bottom: bitmap.height };
+        const width = right - left;
+        const height = bottom - top;
+        const scale = Math.min(Math.max(width, height) < UPSCALE_BELOW ? 2 : 1, Math.sqrt(MAX_PIXELS / (width * height)));
+        canvas.width = Math.max(1, Math.floor(width * scale));
+        canvas.height = Math.max(1, Math.floor(height * scale));
+        const g = canvas.getContext("2d")!;
+        // Transparent screenshots: Tesseract reads dark text on white.
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, canvas.width, canvas.height);
+        g.imageSmoothingQuality = "high";
+        g.drawImage(bitmap, left, top, width, height, 0, 0, canvas.width, canvas.height);
+      } finally {
+        bitmap.close();
+      }
       const page = await recognize(eng, canvas, { boxes: false, deskew: true }, (p) => setItemProgress(item, p), gen);
       check(gen);
       item.text = page.text.trim();
       item.confidence = page.confidence;
+      try {
+        const el = preview(canvas, t("ocr.source", { name: item.file.name }));
+        item.source = { el, dispose() { el.width = el.height = 0; } };
+      } catch {
+        // A browser short on canvas memory can still return all the recognised text.
+        item.source = undefined;
+      }
     } finally {
       canvas.width = canvas.height = 0;
     }
@@ -578,20 +623,22 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   const txtBlob = (item: Item) => new Blob([item.text.endsWith("\n") ? item.text : `${item.text}\n`], { type: "text/plain;charset=utf-8" });
 
   async function copy(item: Item) {
+    const text = item.text;
     try {
-      await navigator.clipboard.writeText(item.text);
+      await navigator.clipboard.writeText(text);
+      if (!items.includes(item) || text !== item.text) return;
       status.set(t("ocr.copied", { name: item.file.name }));
-      markSaved(item);
+      markSaved(item, text);
     } catch {
-      status.set(t("ocr.copyFailed"));
+      if (items.includes(item)) status.set(t("ocr.copyFailed"));
     }
   }
 
   async function zipAll() {
-    const done = items.filter((i) => i.state === "done");
+    const done = items.filter((i) => i.state === "done" && (i.text || i.pdf)).map((item) => ({ item, text: item.text }));
     if (done.length === 0) return;
     const files: { name: string; blob: Blob }[] = [];
-    for (const item of done) {
+    for (const { item } of done) {
       if (item.text) files.push({ name: txtName(item), blob: txtBlob(item) });
       if (item.pdf) files.push({ name: pdfName(item), blob: item.pdf });
     }
@@ -602,17 +649,36 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         files.map((f, i) => ({ name: names[i]!, blob: f.blob })),
         t("ocr.zipName"),
       );
-      markSaved(...done);
+      for (const { item, text } of done) {
+        if (items.includes(item) && item.text === text) markSaved(item, text);
+      }
     } catch {
-      errors.show(t("tool.error.generic"));
+      if (done.some(({ item }) => items.includes(item))) errors.show(t("tool.error.generic"));
     } finally {
       zipBtn.disabled = false;
     }
   }
 
+  function disposeItem(item: Item) {
+    item.picker?.dispose();
+    item.source?.dispose();
+  }
+
+  function releaseEngine() {
+    abort.abort();
+    engine?.terminate();
+    engine = null;
+    engineLoaded = false;
+  }
+
   function reset() {
     if (running) return;
+    generation++;
+    releaseEngine();
+    items.forEach(disposeItem);
     items = [];
+    allPages.checked = false;
+    langSelect.value = defaultChoice(locale);
     list.replaceChildren();
     errors.clear();
     status.set("");
@@ -621,6 +687,10 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   }
 
   // ---------- rendering ----------
+
+  function syncZip() {
+    zipBtn.hidden = running || items.filter((i) => i.state === "done" && (i.text || i.pdf)).length < 2;
+  }
 
   function renderItem(item: Item) {
     const { li, meta, progress, result, row, file } = item;
@@ -633,6 +703,11 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
 
     if (item.state === "pending") {
       meta.textContent = t(item.kind === "pdf" ? "ocr.status.pendingPdf" : "ocr.status.pending", { size: formatBytes(file.size) });
+      if (item.picker) {
+        item.picker.el.inert = running;
+        result.append(item.picker.el);
+        result.hidden = false;
+      }
     } else if (item.state === "working") {
       meta.textContent = t("ocr.status.starting");
     } else if (item.state === "error") {
@@ -642,10 +717,13 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         meta.textContent = item.error ?? t("tool.error.generic");
       }
     } else {
-      const words = wordCount(item.text);
-      const parts = [item.text ? tPlural(ctx, "ocr.status.words", words) : t("ocr.status.noWords")];
-      if (item.pages && item.pages > 1) parts.unshift(tPlural(ctx, "ocr.status.pages", item.pages));
-      meta.textContent = parts.join(", ");
+      function syncWords() {
+        const words = wordCount(item.text);
+        const parts = [words ? tPlural(ctx, "ocr.status.words", words) : t("ocr.status.noWords")];
+        if (item.pages && item.pages > 1) parts.unshift(tPlural(ctx, "ocr.status.pages", item.pages));
+        meta.textContent = parts.join(", ");
+      }
+      syncWords();
       const notes: string[] = [];
       if (item.skipped.length) {
         notes.push(
@@ -655,41 +733,53 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         );
       }
       if (item.pdfFailed && item.text) notes.push(t("ocr.pdfFailed"));
-      if (!item.text) notes.push(t("ocr.empty"));
-      else if (item.confidence !== undefined && item.confidence < LOW_CONFIDENCE) notes.push(t("ocr.lowConfidence"));
+      if (item.pdf) notes.push(t("ocr.pdfEdits"));
+      if (item.text && item.confidence !== undefined && item.confidence < LOW_CONFIDENCE) notes.push(t("ocr.lowConfidence"));
       for (const note of notes) result.append(h("p", { className: "tool-note", text: note }));
-      if (item.text) {
-        const textEl = h("div", { className: "ocr-text", tabindex: 0, role: "region", "aria-label": t("ocr.textLabel", { name: file.name }) });
-        textEl.textContent = item.text;
-        const actionsRow = h(
-          "div",
-          { className: "tool-actions" },
-          button(t("ocr.downloadTxt"), {
-            variant: item.pdf ? undefined : "primary",
-            ariaLabel: t("ocr.downloadTxtNamed", { name: file.name }),
+      const original = item.text;
+      const empty = h("p", { className: "tool-note", text: t("ocr.empty"), hidden: !!original });
+      const download = button(t("ocr.downloadTxt"), {
+        variant: item.pdf ? undefined : "primary",
+        ariaLabel: t("ocr.downloadTxtNamed", { name: file.name }),
+        onClick: () => {
+          downloadBlob(txtBlob(item), txtName(item));
+          markSaved(item, item.text);
+        },
+      });
+      const copyBtn = button(t("ocr.copy"), { ariaLabel: t("ocr.copyNamed", { name: file.name }), onClick: () => void copy(item) });
+      download.disabled = copyBtn.disabled = !original;
+      const actionsRow = h("div", { className: "tool-actions" }, download, copyBtn);
+      const textEl = editor(original, t("ocr.textLabel", { name: file.name }), domId("ocr-text"), ctx, (value) => {
+        item.text = value;
+        empty.hidden = !!original || !!value;
+        download.disabled = copyBtn.disabled = !value;
+        syncWords();
+        syncZip();
+        syncGuard();
+      });
+      if (item.pdf) {
+        const pdf = item.pdf;
+        actionsRow.append(resultActions(ctx, pdf, pdfName(item)));
+        actionsRow.prepend(
+          button(t("ocr.downloadPdf"), {
+            variant: "primary",
+            ariaLabel: t("ocr.downloadPdfNamed", { name: file.name }),
             onClick: () => {
-              downloadBlob(txtBlob(item), txtName(item));
-              markSaved(item);
+              downloadBlob(pdf, pdfName(item));
+              if (item.text === original) markSaved(item, original);
             },
           }),
-          button(t("ocr.copy"), { ariaLabel: t("ocr.copyNamed", { name: file.name }), onClick: () => void copy(item) }),
         );
-        if (item.pdf) {
-          const pdf = item.pdf;
-          actionsRow.prepend(
-            button(t("ocr.downloadPdf"), {
-              variant: "primary",
-              ariaLabel: t("ocr.downloadPdfNamed", { name: file.name }),
-              onClick: () => {
-                downloadBlob(pdf, pdfName(item));
-                markSaved(item);
-              },
-            }),
-          );
-        }
-        result.append(textEl, actionsRow);
       }
-      result.hidden = result.childElementCount === 0;
+      if (item.kind === "pdf" && item.pages) item.source = pdfPreview(file, item.pages, ctx);
+      const source = h("div", { className: "ocr-source" }, item.source?.el ?? t("ocr.noPreview"));
+      if (item.kind === "image" && item.source) {
+        source.tabIndex = 0;
+        source.setAttribute("role", "group");
+        source.setAttribute("aria-label", t("ocr.source", { name: file.name }));
+      }
+      result.append(empty, h("div", { className: "ocr-review" }, source, textEl), actionsRow);
+      result.hidden = false;
     }
 
     // Said up front, and again with the result when pages were read but no searchable PDF came of it.
@@ -701,6 +791,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     }
 
     if (item.state !== "working") {
+      row.inert = running;
       row.append(
         button(t("tool.remove"), {
           variant: "ghost",
@@ -714,6 +805,8 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   function removeItem(item: Item) {
     const index = items.indexOf(item);
     items = items.filter((i) => i !== item);
+    disposeItem(item);
+    if (!items.length && !running) releaseEngine();
     item.li.remove();
     render();
     const next = items[Math.min(index, items.length - 1)];
@@ -734,11 +827,14 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     startBtn.textContent = tPlural(ctx, "ocr.start", pending.length);
     stopBtn.hidden = !running;
     stopBtn.disabled = false;
-    zipBtn.hidden = running || done.length < 2;
+    syncZip();
     resetBtn.disabled = running;
     langSelect.disabled = allPages.disabled = running;
     drop.toggleAttribute("inert", running);
-    for (const item of items) item.row.querySelectorAll("button").forEach((b) => (b.disabled = running));
+    for (const item of items) {
+      item.row.inert = running;
+      if (item.picker) item.picker.el.inert = running;
+    }
     syncFirstRun();
     syncGuard();
 
@@ -756,10 +852,10 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     destroyed = true;
     syncGuard();
     generation++;
-    abort.abort();
     renderTask?.cancel();
-    engine?.terminate();
-    engine = null;
+    releaseEngine();
+    items.forEach(disposeItem);
+    items = [];
     running = false;
     tool.remove();
   };

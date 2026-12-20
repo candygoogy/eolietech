@@ -4,6 +4,7 @@
  * software, other tags); "Remove" then offers the clean copies. The rewrite is plain byte work in
  * ./metadata.ts (no decoding, no re-encoding), cheap enough to run on the main thread between files.
  */
+import { resultActions } from "../../lib/result-actions";
 import { createDropzone, downloadBlob, downloadZip, formatBytes, markEnter, type FileIntake } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
 import { button, errorRegion, h, statusRegion } from "../ai-shared/dom";
@@ -289,7 +290,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         onClick: () => downloadBlob(blob, file.name),
       });
       download.dataset.action = "download";
-      row.append(download);
+      row.append(download, resultActions(ctx, blob, file.name));
     }
 
     const remove = button(t("exif.removeFile"), {

@@ -4,10 +4,10 @@ description: "Free: copy the text out of a screenshot of a chat, an app, a video
 h1: "Screenshot to text"
 intro: "Some text you can see but can't select: a message inside an app, a caption on a paused video, a page that blocks copying, a slide someone shared on a call. Take a screenshot, add it here and you get the words back as plain text you can copy, search or paste somewhere else. The screenshot is read on your device and never uploaded."
 howTo:
-  - "Take the screenshot, cropped to the text if you can. The keys for Windows, Mac, iPhone and Android are listed further down."
-  - "Choose the screenshot (PNG, JPG or WebP) or drop it on the box above. You can add up to 20 at once, for example a long chat captured in several parts."
-  - "Pick the language of the text and press Read text. The first time, your browser downloads the reading engine and the language data from this site: about 7 MB for English."
-  - "Press Copy text, or save the text as a .txt file named after the screenshot. With several screenshots, Download all puts all the text files in one .zip."
+  - "Paste a screenshot with Ctrl+V (Cmd+V on Mac), or choose or drop up to 20 files."
+  - "For just part of an image, drag around the text or enter the four edges in pixels. Use Whole image to clear the selection."
+  - "Choose the language and press Read text. The first time, your browser downloads the engine and language data from this site (about 7 MB for English)."
+  - "Compare the text with the original and correct any mistakes. Copy text and Download .txt include your changes. Download all saves the files in a ZIP."
 faq:
   - q: "Can I paste a screenshot instead of saving it first?"
     a: "Yes, on a computer. Copy the screenshot, then press Ctrl+V (Cmd+V on a Mac) anywhere on this page, as long as the cursor isn't in a text field. On a phone, save the screenshot and choose it instead."
@@ -23,7 +23,7 @@ faq:
     a: "Screenshots taken on an iPhone are saved as PNG and open fine. HEIC is the format of iPhone camera photos, which this tool can't open: convert them with HEIC to JPG first, which also runs on your device. If a file still won't open, it may be damaged or in a format your browser can't show; opening it and taking a new screenshot of it works around that."
 ui:
   ocr.drop.label: "Drop screenshots here, or choose them"
-  ocr.drop.hint: "PNG, JPG or WebP. Read on your device; nothing is uploaded."
+  ocr.drop.hint: "PNG, JPG or WebP. Paste with Ctrl+V (Cmd+V on Mac)."
   ocr.zipName: "text-from-screenshots.zip"
 ---
 
@@ -38,7 +38,7 @@ The less there is around the text, the better the result, so capture just the pa
 
 ## Getting a clean read
 
-Crop to the text. Icons, profile pictures, menus and the keyboard turn into stray characters at the top and bottom of the result. If the screenshot is already taken, [Crop image](/crop-image/) trims it on your device.
+Drag around just the text in the preview. Leaving out icons, profile pictures and menus helps avoid stray characters. To save a separate cropped copy, use [Crop image](/crop-image/).
 
 Zoom in before you capture. Bigger letters mean fewer mistakes. In a browser, Ctrl and + (Cmd and + on a Mac) enlarges the page; on a phone, pinch to zoom. Screenshots whose longest side is under 2,000 pixels, which includes most cropped ones, are enlarged to twice their size before reading, but that can't add detail the capture didn't have.
 

@@ -4,6 +4,7 @@
  * ../signed-shared and listed with its signers and the result of the signature check. Parsing and
  * WebCrypto run on the main thread, one file at a time.
  */
+import { resultActions } from "../../lib/result-actions";
 import { tPlural } from "../../i18n/plural";
 import { createDropzone, downloadBlob, downloadZip, formatBytes, markEnter, type FileIntake } from "../../lib/tool-ui";
 import { button, errorRegion, h, statusRegion } from "../ai-shared/dom";
@@ -265,6 +266,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
           onClick: () => downloadBlob(opened.blob, opened.name),
         }),
       );
+      if (isPdf || opened.fattura) row.append(resultActions(ctx, opened.blob, opened.name));
       // Open in a tab only what really starts as a PDF; anything else is a download.
       if (opened.sniff.openable) {
         item.openUrl ??= URL.createObjectURL(opened.blob);

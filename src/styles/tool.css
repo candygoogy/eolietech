@@ -62,6 +62,13 @@
   max-width: 20ch;
 }
 
+/* Keep long tool names intact when a phone leaves only 280px for the heading. */
+@media (max-width: 22.5rem) {
+  .tool-page__head h1 {
+    font-stretch: 100%;
+  }
+}
+
 .tool-page__head .lede {
   max-width: 40ch;
   margin-top: var(--space-3);
@@ -94,6 +101,25 @@
 }
 
 /* ---------- panel ---------- */
+/* Reserve the actual button row, including wrapped translations, until handlers are attached. */
+[data-tool-root]:not([data-mounted]) + .tool-extras { visibility: hidden; }
+[data-tool-root][data-mount-error] + .tool-extras { display: none; }
+
+.tool-extras:has(button:not([hidden])) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  border-top: 1px dashed var(--color-border-strong);
+  padding-block-start: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.tool-extras span:empty { display: none; }
+.tool-extras .btn { padding-inline: var(--space-2); }
+.tool-extras input { width: min(100%, 30rem); }
+
 .tool-panel {
   /* Wells and rows inside the panel: sunken in light; the darker page ground in dark reads as inset. */
   --tool-well: var(--color-sunken);
@@ -153,6 +179,64 @@
   .tool-page__source {
     transition: none;
   }
+}
+
+.offline-check {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.offline-check summary {
+  width: fit-content;
+  padding-block: var(--space-2);
+  min-height: var(--target-min);
+  color: var(--color-accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.offline-check ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-2);
+  padding: 0;
+  list-style-position: inside;
+}
+
+.offline-check li {
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+
+.offline-check li::marker {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.offline-check p {
+  margin-block: var(--space-2);
+  max-width: 70ch;
+  color: var(--color-text-muted);
+}
+
+.offline-check [data-connection] {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.offline-check [data-connection]::before {
+  content: "";
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-inline-end: var(--space-2);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.offline-check [data-state="online"]::before {
+  background: currentColor;
 }
 
 /* ---------- loading shell ----------
@@ -227,6 +311,15 @@
 [data-tool-id="image-fit"] {
   --tool-shell: 55.7344rem;
   --tool-shell-rest: 25.1406rem;
+}
+
+/* The fixed-width input and profile margin wrap onto their own rows on phones. */
+[data-tool-id="image-fit"][data-variant-id="4-5"] {
+  --tool-shell: 61.8125rem;
+}
+
+[data-tool-id="image-fit"][data-variant-id="profile"] {
+  --tool-shell: 67.8086rem;
 }
 
 [data-tool-id="exif-remover"] {
@@ -852,6 +945,51 @@ div.tool-options select {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Result controls also live in compact list rows and beside individual downloads. */
+.result-actions {
+  display: contents;
+}
+
+.tool-item .result-thumb {
+  position: relative;
+  padding: 0;
+  border: 0;
+  cursor: zoom-in;
+}
+
+.result-thumb .tool-item__thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+
+.result-thumb::after {
+  content: "+";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.375rem;
+  line-height: 1.375rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-surface);
+  background: var(--color-text);
+  border-radius: 50%;
+}
+
+.result-select {
+  max-width: 100%;
+  min-height: var(--target-min);
+}
+
+@media (min-width: 36.01rem) {
+  .tool-item > .tool-actions:has(.result-continue) {
+    max-width: min(25rem, 42vw);
+  }
 }
 
 /* ---------- messages ---------- */

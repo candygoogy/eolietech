@@ -2,6 +2,7 @@
  * Split PDF: one PDF -> page ranges ("1-3, 5, 8-"), every page, or every N pages.
  * Output: one PDF (single part or "combine" ranges) or several PDFs (individually or as a .zip).
  */
+import { resultActions as nextActions } from "../../lib/result-actions";
 import type { PDFDocument } from "pdf-lib";
 import { createDropzone, downloadBlob, downloadZip, formatBytes, markEnter } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
@@ -253,6 +254,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): void {
             ariaLabel: t("split.downloadLabel", { name: o.name }),
             onClick: () => downloadBlob(o.blob, o.name),
           }),
+          nextActions(ctx, o.blob, o.name),
         ),
       ),
     );

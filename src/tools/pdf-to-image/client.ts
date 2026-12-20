@@ -4,6 +4,7 @@
  * with a pixel cap per page (plan.ts) so a poster at 300 dpi cannot exhaust memory. One image is
  * saved directly, several go into one .zip. Nothing leaves the browser.
  */
+import { resultActions as nextActions } from "../../lib/result-actions";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createDropzone, downloadBlob, downloadZip, formatBytes, markEnter } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
@@ -332,6 +333,20 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     }
     const total = outputs.reduce((sum, o) => sum + o.blob.size, 0);
     resultActions.replaceChildren(main);
+    const first = outputs[0]!;
+    let next = nextActions(ctx, first.blob, first.name);
+    if (outputs.length > 1) {
+      const page = h("select", { "aria-label": t("tool.selectResult"), className: "result-select" },
+        ...outputs.map((o) => h("option", { text: o.name })));
+      page.onchange = () => {
+        const selected = outputs[page.selectedIndex]!;
+        const updated = nextActions(ctx, selected.blob, selected.name);
+        next.replaceWith(updated);
+        next = updated;
+      };
+      resultActions.append(page);
+    }
+    resultActions.append(next);
     resultActions.hidden = false;
     markEnter(main);
     if (capped.length) {

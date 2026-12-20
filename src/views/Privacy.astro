@@ -2,8 +2,9 @@
 /**
  * Privacy policy. Every statement here is backed by code: the waitlist columns
  * (migrations/0001_waitlist.sql, 0002_waitlist_locale.sql, src/worker/routes/waitlist.ts), the CSP (public/_headers), the model
- * cache (src/tools/ai-shared/model-files.ts, Cache API only) and the Turnstile loader (WaitlistForm.astro,
- * /pricing/ only). Change the copy in en.json when any of those change. If the waitlist's purpose or the
+ * cache and fallback (src/tools/ai-shared/), offline downloads, settings links and file transfers
+ * (src/lib/), and the Turnstile loader (WaitlistForm.astro on the pricing pages).
+ * Update both dictionaries when any of those change. If the waitlist's purpose or the
  * stored fields change, bump CONSENT_VERSION in waitlist.ts too.
  */
 import Base from "../layouts/Base.astro";
@@ -80,6 +81,8 @@ const rights = ["access", "rectify", "erase", "restrict", "object", "port", "wit
       <section aria-labelledby="files">
         <h2 id="files">{t(locale, "privacy.files.h2")}</h2>
         <p>{t(locale, "privacy.files.p1")}</p>
+        <p>{t(locale, "privacy.files.transfer")}</p>
+        <p>{t(locale, "privacy.files.settings")}</p>
         <p>{t(locale, "privacy.files.p2")}</p>
         <ul class="links">
           <li><a href={pagePath(locale, "security")}>{t(locale, "privacy.files.link")}</a></li>
@@ -91,6 +94,9 @@ const rights = ["access", "rectify", "erase", "restrict", "object", "port", "wit
         <p>{t(locale, "privacy.browser.p1")}</p>
         <p>{t(locale, "privacy.browser.p2")}</p>
         <p>{t(locale, "privacy.browser.p3")}</p>
+        <ul class="links">
+          <li><a href={pagePath(locale, "offline")}>{t(locale, "footer.offline")}</a></li>
+        </ul>
       </section>
 
       <section aria-labelledby="waitlist">

@@ -3,6 +3,8 @@
  * presets and pixel fields. Decoding, the preview bitmap, cropping and encoding run in ./worker.ts,
  * so the preview shows exactly the pixels that get cropped. Nothing leaves the browser.
  */
+import { editHistory } from "../../lib/edit-history";
+import { resultActions } from "../../lib/result-actions";
 import { createDropzone, downloadBlob, formatBytes } from "../../lib/tool-ui";
 import { button, errorRegion, h, statusRegion } from "../ai-shared/dom";
 import { domId, rangeField, selectField } from "../image-shared/batch-ui";
@@ -11,10 +13,12 @@ import type { ToolCtx } from "../types";
 import {
   ASPECTS,
   HANDLES,
+  INSTAGRAM_SIZE,
   aspectFromPreset,
   canTurn,
   croppedName,
   fitAspect,
+  instagramSize,
   isArrowKey,
   moveRect,
   nudge,
@@ -52,6 +56,7 @@ interface Source {
 interface Result {
   blob: Blob;
   name: string;
+  actions: HTMLElement;
   /** What it was made from; a change elsewhere makes it stale. */
   key: string;
 }
@@ -197,7 +202,19 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   }
   fields.append(h("p", { className: "tool-note", text: t("crop.fields.note") }));
 
-  // Output format and quality (as in the compressor).
+  // The size option changes the export only. The box and fields stay in source pixels.
+  const size = selectField(
+    t("crop.option.size"),
+    [
+      { value: "full", label: t("crop.size.full") },
+      { value: "instagram", label: `${INSTAGRAM_SIZE.width} × ${INSTAGRAM_SIZE.height} px` },
+    ],
+    "full",
+  );
+  size.select.addEventListener("change", () => {
+    invalidate();
+    if (src) edits.commit();
+  });
   const format = selectField(
     t("crop.option.format"),
     [
@@ -210,7 +227,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   const quality = rangeField(t("crop.option.quality"), DEFAULT_QUALITY);
   const qualityNote = h("p", { className: "tool-note", id: `${quality.input.id}-note` });
   quality.input.setAttribute("aria-describedby", qualityNote.id);
-  const output = h("div", { className: "tool-options crop-output" }, format.wrap, quality.wrap, qualityNote);
+  const output = h("div", { className: "tool-options crop-output" }, size.wrap, format.wrap, quality.wrap, qualityNote);
   format.select.addEventListener("change", () => {
     syncQuality();
     invalidate();
@@ -252,11 +269,17 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     const v = format.select.value;
     return isRasterFormat(v) ? v : (src?.format ?? "jpg");
   };
-  const settingsKey = () => JSON.stringify([src?.id, rect, outFormat(), Number(quality.input.value)]);
+  const target = () => size.select.value === "instagram" ? instagramSize(aspect, turned) : null;
+  const settingsKey = () => JSON.stringify([src?.id, rect, target(), outFormat(), Number(quality.input.value)]);
   labelAspects();
   syncQuality();
 
   function labelAspects() {
+    size.wrap.hidden = !instagramSize(aspect, turned);
+    if (size.wrap.hidden && size.select.value !== "full") {
+      size.select.value = "full";
+      invalidate(); // Switching to Free keeps the same box but drops the resize.
+    }
     for (const [id, { input, text }] of aspectInputs) {
       input.checked = id === aspect;
       text.textContent = id === "free" ? t("crop.aspect.free") : id === "original" ? t("crop.aspect.original") : ratioLabel(id, turned);
@@ -276,6 +299,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   /** The result no longer matches the box or the settings: offer Crop again. */
   function invalidate() {
     if (result && result.key === settingsKey()) return;
+    result?.actions.remove();
     result = null;
     downloadBtn.hidden = true;
     cropBtn.hidden = false;
@@ -286,6 +310,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   function setRect(next: Rect) {
     if (sameRect(next, rect)) return;
     rect = next;
+    if (!drag) edits.commit();
     render();
     invalidate();
   }
@@ -326,6 +351,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     const r = ratio();
     // Free keeps the current box; a ratio makes the largest box of that shape around it.
     if (r !== null) setRect(fitAspect(src.W, src.H, r, rect));
+    edits.commit();
     announce();
   }
 
@@ -334,6 +360,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     turned = !turned;
     labelAspects();
     if (src) setRect(fitAspect(src.W, src.H, ratio(), rect));
+    if (src) edits.commit();
     announce();
   }
 
@@ -345,6 +372,14 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   }
 
   // ---------- pointer and keyboard ----------
+  const edits = editHistory(tool, resetBoxBtn, ctx, () => ({ rect, aspect, turned, size: size.select.value }), (state) => {
+    ({ rect, aspect, turned } = state);
+    size.select.value = state.size;
+    labelAspects();
+    render();
+    invalidate();
+    announce();
+  }, () => busy || !!drag);
   let drag: { pointerId: number; handle: Handle | null; start: Rect; sx: number; sy: number; scale: number } | null = null;
 
   box.addEventListener("pointerdown", (e) => {
@@ -381,6 +416,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     if (!drag || e.pointerId !== drag.pointerId) return;
     const moved = !sameRect(drag.start, rect);
     drag = null;
+    edits.commit();
     delete box.dataset.dragging;
     if (moved) announce();
   };
@@ -420,6 +456,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
 
   function setBusy(on: boolean) {
     busy = on;
+    edits.sync();
     progress.hidden = !on;
     if (on) progress.removeAttribute("value");
     for (const b of [cropBtn, resetBoxBtn, startOverBtn]) b.disabled = on;
@@ -427,12 +464,15 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
   }
 
   function clearImage() {
+    drag = null;
+    delete box.dataset.dragging;
+    edits.clear();
     file = null;
     src = null;
-    result = null;
+    size.select.value = "full";
+    invalidate();
     editor.hidden = true;
     actions.hidden = true;
-    flattenedNote.hidden = true;
     delete tool.dataset.loaded;
     if (dropLabel) dropLabel.textContent = t("crop.drop.label");
     fileInfo.textContent = "";
@@ -487,6 +527,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     if (dropLabel) dropLabel.textContent = t("crop.drop.replace");
     editor.hidden = false;
     actions.hidden = false;
+    edits.commit();
     cropBtn.hidden = false;
     downloadBtn.hidden = true;
   }
@@ -526,6 +567,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
         id: ++seq,
         image: src.id,
         rect,
+        target: target(),
         format: out,
         quality: Number(quality.input.value) || DEFAULT_QUALITY,
       });
@@ -533,7 +575,9 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
       if (res.type === "error" && res.detail === "no image") holder = null; // decode again on the next try
       if (res.type !== "cropped") throw res.type === "error" ? res.code : "generic";
       const blob = new Blob([res.buffer], { type: MIME[res.format] });
-      result = { blob, name: croppedName(f.name, res.format === src.format, res.format, t("crop.fileSuffix")), key: startedWith };
+      const name = croppedName(f.name, res.format === src.format, res.format, t("crop.fileSuffix"));
+      result = { blob, name, key: startedWith, actions: resultActions(ctx, blob, name) };
+      downloadBtn.after(result.actions);
       status.set(t("crop.result", { width: res.width, height: res.height, size: formatBytes(blob.size) }));
       downloadBtn.setAttribute("aria-label", t("crop.downloadLabel", { name: result.name }));
       flattenedNote.hidden = !res.flattened;

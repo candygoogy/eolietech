@@ -3,6 +3,7 @@
  * the user presses Compress, after the page has told them the one-time download size.
  * If the output is not smaller than the input, the user is told so and offered the original.
  */
+import { resultActions } from "../../lib/result-actions";
 import gsWasmUrl from "@okathira/ghostpdl-wasm/gs.wasm?url";
 import { createDropzone, downloadBlob, downloadZip, formatBytes, renameExtension } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
@@ -311,6 +312,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): void {
               ariaLabel: t(e.keptOriginal ? "compress.downloadOriginalLabel" : "compress.downloadLabel", { name }),
               onClick: () => downloadBlob(blob, name),
             }),
+            resultActions(ctx, blob, name),
           );
         }
         if (!busy) {

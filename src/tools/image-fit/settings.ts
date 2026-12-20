@@ -25,6 +25,7 @@ export type FitOutput = (typeof OUTPUTS)[number];
 /** The form as the client reads it: raw input values, so the mapping is testable without a DOM. */
 export interface FitForm {
   aspect: Aspect;
+  circle: boolean;
   background: BackgroundChoice;
   /** <input type="color"> value, "#rrggbb". */
   color: string;
@@ -37,14 +38,16 @@ export interface FitForm {
 /** Job settings plus the frame request (createBatch posts the whole object to the worker). */
 export type FitSettings = JobSettings & { fit: FitSpec };
 
-/** `{}` on /make-image-square/ (1:1); `{ aspect: "16:9" }` and `{ aspect: "9:16" }` on the variants. */
+/** The square and video presets retain the source size. Social presets set a fixed frame. */
 export function formFromPreset(preset: Record<string, unknown>): FitForm {
+  const width = typeof preset.width === "number" ? parseDimension(String(preset.width)) : null;
   return {
     aspect: isAspect(preset.aspect) ? preset.aspect : "1:1",
-    background: "white",
+    circle: preset.circle === true,
+    background: preset.background === "blur" ? "blur" : "white",
     color: DEFAULT_COLOR,
-    size: "photo",
-    width: String(DEFAULT_WIDTH),
+    size: width === null ? "photo" : "width",
+    width: String(width ?? DEFAULT_WIDTH),
     output: "original",
     quality: String(DEFAULT_QUALITY),
   };
@@ -88,9 +91,15 @@ export function frameWidth(form: FitForm): number | null | undefined {
 export function fitSettings(form: FitForm, lastWidth: number = DEFAULT_WIDTH): FitSettings {
   const q = Math.round(Number(form.quality));
   const width = frameWidth(form);
+  const circle = form.aspect === "1:1" && form.circle;
   return {
     output: form.output,
     quality: Number.isFinite(q) && q >= 1 && q <= 100 ? q : DEFAULT_QUALITY,
-    fit: { aspect: form.aspect, width: width === undefined ? lastWidth : width, background: background(form) },
+    fit: {
+      aspect: form.aspect,
+      circle,
+      width: width === undefined ? lastWidth : width,
+      background: background(form),
+    },
   };
 }

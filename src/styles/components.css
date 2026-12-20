@@ -1733,6 +1733,8 @@ a.tool-index__row:focus-visible::after {
 
 /* ---------- home: verify ---------- */
 .verify {
+  /* The tilted stamp starts enlarged while it waits to enter the viewport. */
+  overflow-x: clip;
   margin-top: var(--section-space);
   padding-block: var(--section-space-lg);
   background: var(--color-ink-block);

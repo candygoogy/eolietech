@@ -34,6 +34,13 @@ export const canTurn = (id: AspectId): boolean => id !== "free" && id !== "origi
 export const turnedFromPreset = (preset: Record<string, unknown>): boolean =>
   preset.turned === true && canTurn(aspectFromPreset(preset));
 
+export const INSTAGRAM_SIZE = { width: 1080, height: 1350 } as const;
+
+/** A rotated 4:5 box is landscape and must never be stretched into a portrait. */
+export function instagramSize(id: AspectId, turned: boolean) {
+  return id === "4:5" && !turned ? INSTAGRAM_SIZE : null;
+}
+
 /** "4:5", or "5:4" when turned. Free and original have no numeric label. */
 export function ratioLabel(id: AspectId, turned: boolean): string {
   if (!id.includes(":")) return id;

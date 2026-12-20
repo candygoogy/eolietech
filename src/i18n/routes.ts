@@ -5,6 +5,7 @@ import { localePath } from "./index";
 /** Site pages (tool pages take their slugs from the registry) and their slug in each locale. */
 export const PAGES = {
   home: { en: "", it: "" },
+  offline: { en: "offline", it: "offline" },
   tools: { en: "tools", it: "strumenti" },
   pricing: { en: "pricing", it: "prezzi" },
   about: { en: "about", it: "progetto" },

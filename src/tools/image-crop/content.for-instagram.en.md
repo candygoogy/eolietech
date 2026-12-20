@@ -2,12 +2,12 @@
 title: "Crop photos for Instagram: 4:5, 3:4 or square, free | Eolietech"
 description: "Free Instagram photo cropper, no app to install: crop to 4:5 (1080 x 1350 px), 3:4 or square, full resolution, in your browser. Photos are never uploaded."
 h1: "Crop for Instagram"
-intro: "The box opens at 4:5, the portrait shape Instagram has long used for feed posts, 1080 × 1350 px at full size. Move it over the part you want, or switch to 3:4 or 1:1, and save. Your photo is cropped in the browser and stays on your device until you post it."
+intro: "Frame your photo in 4:5 and save it at full resolution or exactly 1080 × 1350 px. You can also switch to 3:4 or 1:1. Your photo stays on your device."
 howTo:
   - "Choose a photo or drop it on the box above. JPG, PNG, WebP and AVIF all work, up to 100 MB."
   - "4:5 is already selected. Drag the box over the part you want to post, or pick 3:4 for a taller post or 1:1 for a square."
-  - "Under Save as, keep the original format or pick another one. JPG and PNG are the safe choices for Instagram, so pick JPG if your photo is WebP or AVIF."
-  - "Press Crop image and download the file. To bring it to 1080 px wide, open it in the Instagram resizer on this site."
+  - "For 4:5, choose Full resolution or 1080 × 1350 px under Export size. Under Save as, choose JPG or PNG for Instagram."
+  - "Press Crop image and download the file. To get both sizes, change Export size and crop again. The box stays in place."
 faq:
   - q: "Should I use 4:5 or 3:4?"
     a: "3:4 (1080 × 1440 px) is the tallest shape a feed post keeps without being cropped, so it takes up the most room on screen. It is also the shape of an upright phone photo, so the box starts out covering the whole picture and you only tighten it if you want to. 4:5 (1080 × 1350 px) is a little shorter and is the size many templates and scheduling apps still ask for. Instagram changes its formats from time to time, so check the preview in the app before you post."
@@ -38,7 +38,7 @@ For a profile picture or a square post, [Crop to a square](/crop-image-square/) 
 
 An upright phone photo is already 3:4, so you can post it as it is or trim it to 4:5, which takes a thin strip off the top and bottom. A landscape phone photo cropped to 4:5 keeps 60% of its width, so drag the box sideways until the subject sits where you want it. iPhone photos saved as HEIC need converting first: [HEIC to JPG](/heic-to-jpg/) does it in the browser too.
 
-The crop keeps every pixel of the area you choose, so a phone photo comes out much wider than 1080 px. Instagram scales it down when you post. To do that yourself and know the exact size of the file, open the crop in [Resize images for Instagram](/resize-image-for-instagram/), which sets the width to 1080 px.
+**Full resolution** keeps every pixel in the box. Choosing **1080 × 1350 px** resizes the selected area before saving. A smaller area will be enlarged and may look softer. For a different ratio, [Resize images for Instagram](/resize-image-for-instagram/) can bring the width to 1080 px.
 
 ## How it works
 

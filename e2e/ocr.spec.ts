@@ -174,6 +174,13 @@ test("/ocr-pdf/ makes a scanned PDF searchable and keeps a page that already has
   await expect(text).toContainText("[Page 1]");
   await expect(text).toContainText("quick brown fox");
   await expect(text).toContainText("Already searchable page");
+  await expect(row.getByRole("img", { name: "Original from scan.pdf" })).toBeVisible();
+  await row.getByRole("button", { name: "Next page" }).click();
+  await expect(row.getByRole("button", { name: "Previous page" })).toBeEnabled();
+  await expect(row.getByRole("img", { name: "Original from scan.pdf" })).toBeVisible();
+  await row.getByRole("textbox").fill("Corrected text");
+  const corrected = await download(page, row.getByRole("button", { name: "Download .txt: scan.pdf" }));
+  expect(corrected.bytes.toString("utf8")).toBe("Corrected text\n");
 
   const pdf = await download(page, row.getByRole("button", { name: "Download searchable PDF: scan.pdf" }));
   expect(pdf.name).toBe("scan-ocr.pdf");
@@ -182,6 +189,69 @@ test("/ocr-pdf/ makes a scanned PDF searchable and keeps a page that already has
   expect(pages[0]).toContain("Invoice number 4821");
   expect(pages[0]).toContain("quick brown fox jumps over the lazy dog");
   expect(pages[1]).toContain("Already searchable page");
+  w.assertPrivate();
+});
+
+test("/screenshot-to-text/ reads only the selected lines and exports corrections per file", async ({ page, baseURL }) => {
+  const w = await watch(page, baseURL!);
+  await open(page, "/screenshot-to-text/");
+  await expect(page.locator(".tool-drop__hint")).toContainText("Ctrl+V (Cmd+V on Mac)");
+  const bytes = await readFile(fixture("document/ocr/english.png"));
+  await page.evaluate((data) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(new File([Uint8Array.from(data)], "pasted.png", { type: "image/png" }));
+    // Firefox clears files on synthetic ClipboardEvents. Give the event its own data.
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: clipboardData });
+    document.body.dispatchEvent(paste);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (value: string) => { document.body.dataset.copied = value; } },
+    });
+  }, [...bytes]);
+  const rows = page.locator(".tool-item");
+  const first = rows.first();
+  await expect(first).toContainText("pasted.png");
+  await upload(page, ["document/ocr/english.png"]);
+  const stage = first.locator(".ocr-stage canvas");
+  await expect(stage).toBeVisible();
+  const bottom = first.getByRole("spinbutton", { name: "Bottom" });
+  await bottom.fill("120");
+  await bottom.press("ArrowUp");
+  await expect(bottom).toHaveValue("121");
+  await first.getByRole("button", { name: "Whole image" }).click();
+  await expect(first.locator(".ocr-selection")).toBeHidden();
+  await stage.scrollIntoViewIfNeeded();
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + 3, box.y + 3);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 3, box.y + box.height * 0.6, { steps: 6 });
+  await page.mouse.up();
+  await expect(first.locator(".ocr-selection")).toBeVisible();
+  await page.getByRole("button", { name: "Read text from 2 files" }).click();
+  await expect(page.locator('.tool-item[data-state="done"]')).toHaveCount(2, { timeout: 200_000 });
+  const text = first.getByRole("textbox");
+  await expect(first.getByRole("img", { name: "Original from pasted.png" })).toBeVisible();
+  await expect(text).toHaveValue(/Invoice number 4821/);
+  await expect(text).not.toHaveValue(/Payment due/);
+  await expect(rows.nth(1).getByRole("textbox")).toHaveValue(/Payment due/);
+  const original = await text.inputValue();
+  await text.fill("Invoice corrected: è");
+  await text.press("Control+z");
+  await expect(text).toHaveValue(original);
+  await first.getByRole("button", { name: "Redo" }).click();
+  await expect(text).toHaveValue("Invoice corrected: è");
+  await first.getByRole("button", { name: "Copy text: pasted.png" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-copied", "Invoice corrected: è");
+  const txt = await download(page, first.getByRole("button", { name: "Download .txt: pasted.png" }));
+  expect(txt.bytes.toString("utf8")).toBe("Invoice corrected: è\n");
+  const zip = await download(page, page.getByRole("button", { name: "Download all (.zip)" }));
+  expect(zip.bytes.includes(txt.bytes)).toBe(true);
+  expect(zip.bytes.includes(Buffer.from("Payment due"))).toBe(true);
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(rows).toHaveCount(0);
+  await upload(page, ["document/ocr/english.png"]);
+  await expect(first.getByRole("button", { name: "Whole image" })).toBeDisabled();
+  await expect(first.getByRole("textbox")).toHaveCount(0);
   w.assertPrivate();
 });
 

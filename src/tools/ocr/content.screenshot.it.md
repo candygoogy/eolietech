@@ -4,10 +4,10 @@ description: "Gratis: copia il testo di uno screenshot: una chat, un'app, un vid
 h1: "Estrarre testo da uno screenshot"
 intro: "Certi testi li vedi ma non li puoi selezionare: un messaggio dentro un'app, i sottotitoli di un video in pausa, una pagina che blocca la copia, una slide condivisa in videochiamata. Fai uno screenshot, aggiungilo qui e ottieni le parole come testo normale, da copiare, cercare o incollare dove ti serve. Lo screenshot viene letto sul tuo dispositivo e non viene mai caricato."
 howTo:
-  - "Fai lo screenshot, se puoi già ritagliato sul testo. Più sotto trovi i tasti per Windows, Mac, iPhone e Android."
-  - "Scegli lo screenshot (PNG, JPG o WebP) o trascinalo nel riquadro qui sopra. Puoi aggiungerne fino a 20 alla volta, per esempio una chat lunga catturata in più pezzi."
-  - "Scegli la lingua del testo e premi Leggi il testo. La prima volta il browser scarica da questo sito il motore di lettura e i dati della lingua: circa 5,5 MB per l'italiano."
-  - "Premi Copia il testo, oppure salvalo come file .txt con lo stesso nome dello screenshot. Con più screenshot, Scarica tutto mette tutti i file di testo in un unico .zip."
+  - "Incolla uno screenshot con Ctrl+V (Cmd+V sul Mac), oppure scegli o trascina fino a 20 file."
+  - "Per leggere solo una parte di un’immagine, traccia un riquadro intorno al testo o inserisci i quattro bordi in pixel. Con Immagine intera annulli la selezione."
+  - "Scegli la lingua e premi Leggi il testo. La prima volta il browser scarica da questo sito il motore e i dati della lingua (circa 5,5 MB per l’italiano)."
+  - "Confronta il testo con l’originale e correggi gli errori. Copia il testo e Scarica .txt includono le modifiche. Scarica tutto raccoglie i file in uno ZIP."
 faq:
   - q: "Posso incollare lo screenshot invece di salvarlo?"
     a: "Sì, dal computer. Copia lo screenshot, poi premi Ctrl+V (Cmd+V sul Mac) in qualsiasi punto di questa pagina, purché il cursore non sia in un campo di testo. Dal telefono, salva lo screenshot e sceglilo."
@@ -23,7 +23,7 @@ faq:
     a: "Gli screenshot dell'iPhone vengono salvati in PNG e si aprono senza problemi. HEIC è il formato delle foto scattate con la fotocamera dell'iPhone, che questo strumento non sa aprire: convertile prima con da HEIC a JPG, che lavora anche lui sul tuo dispositivo. Se un file continua a non aprirsi, potrebbe essere danneggiato o in un formato che il browser non sa mostrare; aprirlo e farne un nuovo screenshot risolve."
 ui:
   ocr.drop.label: "Trascina gli screenshot qui, oppure sceglili"
-  ocr.drop.hint: "PNG, JPG o WebP. Letti sul tuo dispositivo; non viene caricato nulla."
+  ocr.drop.hint: "PNG, JPG o WebP. Incolla con Ctrl+V (Cmd+V sul Mac)."
   ocr.zipName: "testo-dagli-screenshot.zip"
 ---
 
@@ -38,7 +38,7 @@ Meno cose ci sono intorno al testo, migliore è il risultato: se il dispositivo 
 
 ## Per una lettura pulita
 
-Ritaglia sul testo. Icone, foto profilo, menu e tastiera diventano caratteri a caso all'inizio e alla fine del risultato. Se lo screenshot l'hai già fatto, [Ritaglia un'immagine](/it/ritagliare-immagini/) lo sistema sul tuo dispositivo.
+Traccia un riquadro intorno al testo nell’anteprima. Escludi icone, foto del profilo e menu per evitare caratteri fuori posto. Per salvare anche una copia ritagliata, usa [Ritaglia un’immagine](/it/ritagliare-immagini/).
 
 Ingrandisci prima di catturare. Lettere più grandi vogliono dire meno errori. Nel browser Ctrl e + (Cmd e + sul Mac) ingrandisce la pagina; sul telefono allarga con due dita. Gli screenshot con il lato lungo sotto i 2.000 pixel, cioè quasi tutti quelli ritagliati, vengono letti al doppio delle dimensioni, ma questo non aggiunge dettagli che la cattura non aveva.
 

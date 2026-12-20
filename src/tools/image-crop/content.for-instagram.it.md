@@ -2,12 +2,12 @@
 title: "Ritagliare foto per Instagram: 4:5, 3:4 o quadrato, gratis | Eolietech"
 description: "Gratis: ritaglia le foto per Instagram in 4:5 (1080 x 1350 px), 3:4 o quadrato, a piena risoluzione. Nel browser, senza app e senza caricare le foto."
 h1: "Ritaglia per Instagram"
-intro: "Il riquadro si apre in 4:5, il formato verticale che Instagram usa da anni per i post del feed, 1080 × 1350 px a misura piena. Spostalo sulla parte che vuoi, oppure passa a 3:4 o a 1:1, e salva. La foto viene ritagliata nel browser e resta sul tuo dispositivo finché non la pubblichi."
+intro: "Ritaglia la foto in 4:5 e salvala a piena risoluzione o a 1080 × 1350 px esatti. Puoi anche passare al formato 3:4 o 1:1. La foto resta sul tuo dispositivo."
 howTo:
   - "Scegli una foto o trascinala nel riquadro qui sopra. Vanno bene JPG, PNG, WebP e AVIF, fino a 100 MB."
   - "4:5 è già selezionato. Trascina il riquadro sulla parte che vuoi pubblicare, oppure scegli 3:4 per un post più alto o 1:1 per un quadrato."
-  - "In Salva come tieni il formato originale, oppure scegline un altro. Per Instagram JPG e PNG sono le scelte sicure, quindi scegli JPG se la foto è WebP o AVIF."
-  - "Premi Ritaglia e scarica il file. Per portarlo a 1080 px di larghezza, aprilo con lo strumento per ridimensionare le immagini per Instagram di questo sito."
+  - "Per il formato 4:5, in Dimensioni finali scegli Piena risoluzione o 1080 × 1350 px. In Salva come scegli JPG o PNG per Instagram."
+  - "Premi Ritaglia e scarica il file. Per ottenere entrambe le versioni, cambia le dimensioni finali e premi di nuovo Ritaglia. Il riquadro resta al suo posto."
 faq:
   - q: "Meglio 4:5 o 3:4?"
     a: "Il 3:4 (1080 × 1440 px) è il formato più alto che un post del feed mantiene senza essere tagliato, quindi occupa più spazio sullo schermo. È anche il formato di una foto scattata col telefono in verticale: il riquadro parte coprendo tutta l'immagine e lo stringi solo se vuoi. Il 4:5 (1080 × 1350 px) è un po' più basso, ed è la misura che molti modelli e molte app per programmare i post chiedono ancora. Instagram cambia i formati ogni tanto, quindi prima di pubblicare controlla l'anteprima nell'app."
@@ -38,7 +38,7 @@ Per una foto profilo o un post quadrato, [Ritaglia in quadrato](/it/ritagliare-i
 
 Una foto scattata col telefono in verticale è già in 3:4, quindi puoi pubblicarla così o portarla a 4:5, togliendo una striscia sottile sopra e sotto. Una foto orizzontale del telefono ritagliata in 4:5 tiene il 60% della larghezza, quindi sposta il riquadro di lato finché il soggetto non sta dove vuoi. Le foto dell'iPhone salvate in HEIC vanno convertite prima: [HEIC in JPG](/it/heic-in-jpg/) le converte, sempre nel browser.
 
-Il ritaglio tiene tutti i pixel dell'area che scegli, quindi una foto del telefono esce molto più larga di 1080 px. Instagram la riduce quando la pubblichi. Per farlo tu e conoscere la misura esatta del file, apri il ritaglio in [Ridimensiona per Instagram](/it/ridimensionare-immagini-per-instagram/), che imposta la larghezza a 1080 px.
+Con **Piena risoluzione** conservi tutti i pixel del riquadro. Se scegli **1080 × 1350 px**, l'area selezionata viene ridimensionata prima del salvataggio. Un ritaglio più piccolo viene ingrandito e può risultare meno nitido. Per altre proporzioni puoi portare la larghezza a 1080 px con [Ridimensiona per Instagram](/it/ridimensionare-immagini-per-instagram/).
 
 ## Come funziona
 

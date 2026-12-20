@@ -32,7 +32,7 @@ Instagram's feed is built around images 1080 pixels wide, and photos wider than 
 
 Resizing keeps the shape of each photo: a 3:2 landscape stays 3:2, just smaller. If you want a square or a 4:5 post, cut the photo to that shape first with [Crop an image](/crop-image/), then bring it back here to set the width.
 
-You could also choose Width and height, type 1080 × 1350 and untick Keep proportions, but the photo would be stretched to fill the frame. Cropping is almost always what you want.
+To keep everyone in a group photo, [fit the whole image to 1080 × 1350](/fit-image-to-4-5/). The background fills the gaps so the photo keeps its proportions.
 
 ## How it works
 

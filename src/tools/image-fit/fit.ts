@@ -24,6 +24,7 @@ export type Background = { kind: "color"; rgb: Rgb } | { kind: "transparent" } |
 /** What the worker needs to build one frame. `width: null` = "Same as the photo". */
 export interface FitSpec {
   aspect: Aspect;
+  circle?: boolean;
   width: number | null;
   background: Background;
 }
@@ -60,12 +61,31 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
  * - `frameWidth: n`: a frame n px wide whose height follows the ratio; the photo is scaled (down or
  *   up) to fit inside it.
  *
+ * The profile preset fits the diagonal into a centred circle inside the square.
  * The photo is centred; an odd leftover pixel goes to the right or bottom.
  */
-export function layout(w: number, h: number, aspect: Aspect, frameWidth: number | null): Layout {
+export function layout(w: number, h: number, aspect: Aspect, frameWidth: number | null, circle = false): Layout {
   const [rw, rh] = RATIOS[aspect];
   let fw: number;
   let fh: number;
+  if (circle && aspect === "1:1") {
+    // Leave room for rounding and the half-pixel centre offset of an odd margin.
+    const diagonal = Math.hypot(w, h);
+    fw = fh = clamp(frameWidth ?? Math.ceil(diagonal) + 2, 1, MAX_SIDE);
+    const available = Math.max(0, fw - 2) / diagonal;
+    const scale = frameWidth === null ? Math.min(1, available) : available;
+    const pw = Math.max(1, Math.floor(w * scale));
+    const ph = Math.max(1, Math.floor(h * scale));
+    return {
+      frameWidth: fw,
+      frameHeight: fh,
+      photoWidth: pw,
+      photoHeight: ph,
+      x: Math.floor((fw - pw) / 2),
+      y: Math.floor((fh - ph) / 2),
+      scale: pw / w,
+    };
+  }
   if (frameWidth === null) {
     // Wider than the frame's ratio: the width stays and the height grows, else the other way round.
     if (w * rh >= h * rw) {
@@ -199,8 +219,9 @@ export function fill(data: Uint8ClampedArray, rgb: Rgb, alpha = 255): void {
   }
 }
 
-/** Draw src over dst at (x, y) ("source-over", straight alpha). src must fit inside dst. */
-export function drawOver(dst: Pixels, src: Pixels, x: number, y: number): void {
+/** Draw src over dst, returning whether any background shows through the photo. */
+export function drawOver(dst: Pixels, src: Pixels, x: number, y: number): boolean {
+  let showsThrough = false;
   const d = dst.data;
   const s = src.data;
   for (let row = 0; row < src.height; row++) {
@@ -208,6 +229,7 @@ export function drawOver(dst: Pixels, src: Pixels, x: number, y: number): void {
     let di = ((y + row) * dst.width + x) * 4;
     for (let col = 0; col < src.width; col++, si += 4, di += 4) {
       const sa = s[si + 3]!;
+      if (sa < 255 && d[di + 3]! > 0) showsThrough = true;
       if (sa === 255) {
         d[di] = s[si]!;
         d[di + 1] = s[si + 1]!;
@@ -222,4 +244,5 @@ export function drawOver(dst: Pixels, src: Pixels, x: number, y: number): void {
       }
     }
   }
+  return showsThrough;
 }

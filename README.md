@@ -11,23 +11,28 @@ device, and you can check that yourself.**
 
 [![The Eolietech home page: "Your files never leave your device." A postcard of Stromboli stamped "not sent" and a PDF clipped beside it.](.github/readme/home.png)](https://eolietech.com)
 
-- **Images:** compress (also to an exact size in KB), convert between HEIC, JPG, PNG, WebP and AVIF,
-  resize, crop, make a photo square without cropping, black out, blur or pixelate parts of it, strip
-  EXIF data and GPS location, remove the background.
-- **PDFs:** merge, split, reorder, compress, redact, sign, add page numbers or a watermark, add or remove
-  a password, turn images into a PDF and pages into images, read text from scans (OCR).
-- **Documents:** open signed `.p7m` files and read Italian e-invoices (FatturaPA).
-- **Audio:** transcribe a recording with Whisper, running on your device.
+No account, ads, daily limits or added watermarks. Search in either language by task,
+format or size. Try `1080 × 1350`, `firma` or `WebP to PNG`.
 
-No account, no ads, no daily limits, no watermarks. After a tool has handled its first file, it keeps
-working offline.
+- **Images** · Compress a batch to a KB limit, convert HEIC to JPG or PNG, resize, crop,
+  remove backgrounds and metadata, or cover sensitive details.
+- **PDFs** · Merge, split, reorder, compress, redact, fill and sign forms, add page numbers,
+  watermarks or passwords, convert between images and PDF, or make scans searchable.
+- **Documents** · Open signed `.p7m` files and read Italian e-invoices (FatturaPA).
+- **Audio** · Transcribe a recording with Whisper on your device.
 
-### Check it in 30 seconds
+### Try it without a personal file
 
-1. `curl -sI https://eolietech.com/ | grep -i content-security-policy` shows `connect-src 'self'`:
-   the browser itself stops the page from talking to any other server.
-2. Open a tool, open your browser's Network panel and process a file. Nothing is uploaded.
-3. Go offline after the first file. The next one still works.
+Open [Fill and sign a PDF](https://eolietech.com/sign-pdf/) and choose **Try an example**.
+Fill in the museum form, add a date and save a copy. Use **Continue in…** on a compatible
+result to open it in another tool. Keep the first tab open until the transfer finishes.
+If the browser blocks the new tab, download the result and open it manually.
+
+Six [step-by-step guides](https://eolietech.com/tools/#guides-title) cover application photos,
+email attachments, searchable PDFs, photo carousels, hiding personal details and reading signed
+invoices. For example, [prepare a photo](https://eolietech.com/guides/photo-for-application/)
+([in Italian](https://eolietech.com/it/guide/foto-per-domanda/)) by cropping it, resizing it and
+setting a KB limit. Check the final dimensions because a tight limit can reduce them.
 
 If Eolietech saved you a trip to an upload site, a star on this repo helps other people find it.
 
@@ -35,28 +40,60 @@ Copyright (C) 2026 Francesco Basile.
 
 ## How the privacy claim works
 
-When you open a file in a tool, the page reads it and processes it with code running on your
-device, often compiled to WebAssembly. The result is built in the browser and saved to your
-downloads. No tool sends your file to a server.
+The tools process files in your browser, often using WebAssembly. To
+[continue in another tool](src/lib/result-actions.ts), the page checks the new window, origin
+and destination path, then passes the result and its filename through a browser message channel.
+The URL contains neither. Downloads and copies opened in other tabs remain separate.
 
-The browser enforces this. Every static page is served with a Content-Security-Policy header
-(defined in [`public/_headers`](public/_headers)) that includes `connect-src 'self'`, so scripts on
-the page can only open connections (fetch, XHR, WebSockets, beacons) to eolietech.com itself. A
-request to any other server is blocked by the browser and logged in the console.
+On the image compression, KB limit, resizing and framing pages, **Share settings** copies a link.
+It includes [only approved settings](src/lib/settings-link.ts) such as width or quality in the
+[URL fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) after `#`.
+Anyone with the link can see those values. The browser omits the fragment from the page request.
+Files, filenames, free text and passwords stay out of the link.
 
-`'self'` still allows requests to eolietech.com. The only server endpoint is the Pro waitlist
-(`POST /api/v1/waitlist`, the Hono Worker in `src/worker/`), which accepts an email address. The
-tools don't call it. The only third-party script is Cloudflare Turnstile, the spam check on the
-waitlist form, and it loads on `/pricing/` only.
+Check the [security headers](public/_headers) with
+`curl -sI https://eolietech.com/ | grep -i content-security-policy`.
+[`connect-src 'self'`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src)
+restricts requests such as fetch and XHR to the same origin. It still permits requests to
+eolietech.com. The [Worker](src/worker/index.ts) serves a health check and the Pro waitlist.
+Only the waitlist pages (`/pricing/` and `/it/prezzi/`) load Cloudflare Turnstile.
 
-[eolietech.com/security](https://eolietech.com/security/) walks through the checks you can do
-yourself: read the CSP header (`curl -sI https://eolietech.com/ | grep -i content-security-policy`),
-watch the Network panel while a tool processes a file, and go offline after the first file to see
-that the next one still works.
+[Watch the Network panel](https://eolietech.com/security/) while processing a test file.
+You may see code, language data or models download. Check that no request carries your file.
+Then disconnect and repeat the same operation in that tab with the same format and settings.
+Switching formats or tools can require another download.
+
+### Open the tools offline
+
+In a supported browser, open [Install & offline](https://eolietech.com/offline/), choose
+**Download tools** and wait for **Ready offline**. You can then close the tab and reopen the
+site offline in the same browser. Installing a shortcut is optional. The download includes
+guides and English and Italian OCR data. Background removal and transcription also need their
+models, available separately on that page. The waitlist needs a connection.
+
+The [build](scripts/offline-assets.mjs) lists static assets and their hashes. The
+[downloader](src/lib/offline.ts) verifies them and registers a [service worker](public/sw.js)
+on request. The offline copy excludes your files, results and edit history. Browsers can
+evict cached data. Return to the offline page to update or remove the tools and manage models
+separately. Removing models also clears copies saved during normal use.
 
 ## Tools
 
-The registry is `src/tools/registry.ts`. Every tool below has `status: "live"`.
+The [registry](src/tools/registry.ts) has 24 live tools and 37 additional variants in each language.
+
+- **Images** · Compare the original with the compressed result and zoom in before downloading.
+  [Crop](https://eolietech.com/crop-image-for-instagram/) to 1080 × 1350 px or
+  [fit the whole photo](https://eolietech.com/fit-image-to-4-5/) in that frame. The
+  [profile preset](https://eolietech.com/resize-profile-picture/) adds room for a circular
+  crop. Its round preview leaves the downloaded square unchanged.
+- **Forms** · Supported AcroForm text fields, checkboxes, radio buttons and single-choice lists stay
+  editable. On a scan, place multiline text, marks, dates or a drawn or photographed signature as
+  images. This creates no digital signature. Use another editor for XFA forms or digitally signed PDFs.
+- **OCR** · Select part of an image or review scanned pages alongside the extracted text. Corrections
+  apply to copied text and `.txt` downloads, including those in a ZIP. The
+  [searchable PDF](https://eolietech.com/ocr-pdf/) retains its original OCR layer.
+- **Undo and redo** · Step back through crops, redaction boxes, PDF page edits, form changes and OCR
+  corrections in the current editor. Save your result before leaving the page.
 
 | Tool | URL | Main libraries |
 |---|---|---|
@@ -64,8 +101,8 @@ The registry is `src/tools/registry.ts`. Every tool below has `status: "live"`.
 | Compress to a size in KB | `/compress-image-to-kb/` | jSquash MozJPEG and WebP encoders, searching quality (then scale) until the file fits under the target |
 | HEIC to JPG | `/heic-to-jpg/` | `heic-to` (libheif, its CSP build), then jSquash MozJPEG or OxiPNG to encode |
 | Resize images | `/resize-image/` | jSquash codecs and `@jsquash/resize` (Lanczos3), shared with Compress images |
-| Crop image | `/crop-image/` | jSquash codecs to decode and encode; the crop is a plain pixel copy in a Web Worker |
-| Make an image square | `/make-image-square/` | jSquash codecs and `@jsquash/resize`; the photo is placed on a white, black, coloured or blurred frame in a Web Worker |
+| Crop image | `/crop-image/` | jSquash codecs and optional resizing in a Web Worker |
+| Fit an image | `/make-image-square/` | jSquash codecs and `@jsquash/resize` for solid, transparent or blurred frames |
 | Redact an image | `/redact-image/` | jSquash codecs; black boxes, blur and pixelation are applied to the full-resolution pixels in a Web Worker |
 | Remove EXIF data | `/remove-exif/` | None: JPEG, PNG and WebP metadata is removed by rewriting the file's own segments, so the image data is never re-encoded |
 | Merge PDF | `/merge-pdf/` | `pdf-lib` |
@@ -78,7 +115,7 @@ The registry is `src/tools/registry.ts`. Every tool below has `status: "live"`.
 | PDF password | `/protect-pdf/`, `/unlock-pdf/` | qpdf 12 compiled to WebAssembly (`@neslinesli93/qpdf-wasm`, ISC; qpdf is Apache-2.0): AES-256 encryption and decryption without rewriting the pages |
 | Add page numbers | `/add-page-numbers-to-pdf/` | `pdf-lib` (standard Helvetica font) on the original file; `pdfjs-dist` for the preview |
 | Add a watermark | `/add-watermark-to-pdf/` | `pdf-lib` (text in standard fonts, or an embedded PNG/JPG logo, with opacity) on the original file; `pdfjs-dist` for the preview |
-| Sign PDF | `/sign-pdf/` | `pdf-lib` to place the signature image; `pdfjs-dist` for page previews |
+| Fill and sign a PDF | `/sign-pdf/` | `pdf-lib` for form fields and image placements, `pdfjs-dist` for page previews |
 | Image to text (OCR) | `/image-to-text/` | Tesseract compiled to WebAssembly (`tesseract.js`, `tesseract.js-core`, Apache-2.0) with English and Italian `tessdata_fast` models, served from this site |
 | Open P7M files | `/open-p7m-file/` | None: the CMS (PKCS#7) container is read with a small DER parser and the signature is checked with the browser's Web Crypto API |
 | Italian e-invoice viewer | `/fatturapa-viewer/` | The browser's `DOMParser` to read FatturaPA XML; `pdf-lib` for the PDF copy; `client-zip` |
@@ -109,7 +146,7 @@ The model files are not in this repository. `scripts/fetch-models.mjs` runs befo
 `public/models/` is gitignored. A model that is already on disk with matching chunks is left alone
 and needs no network, so only the first run downloads (about 210 MiB for both models). In the
 browser, `src/tools/ai-shared/model-files.ts` fetches the chunks from eolietech.com, checks each
-chunk's sha256 again and keeps them in the Cache API so the next visit doesn't download them. Model
+chunk's sha256 again and reuses cached chunks when storage is available. Model
 credits and licences are in [NOTICE](NOTICE).
 
 ## Stack
@@ -128,19 +165,23 @@ credits and licences are in [NOTICE](NOTICE).
 
 ## Development
 
-Requires Node 22.12+; builds and CI use the version in `.node-version` (24.16.0).
+Use Node 24.16.0 from [`.node-version`](.node-version) to match CI. The first dev server or build
+downloads the models above and about 6.5 MiB of [OCR language data](src/tools/ocr/tessdata.json)
+from GitHub.
+For offline testing, use `npm run preview`. Only the build generates `offline-assets.json`.
 
 ```sh
-npm install
+npm ci
 cp .dev.vars.example .dev.vars   # Turnstile test secret for local dev
 
 npm run dev          # Astro dev server (proxies /api to :8787)
 npm run dev:api      # wrangler dev (Worker + local D1); run `npm run build` first for assets
 npm run preview      # production-shaped: astro build + wrangler dev on :8787
 npm run typecheck    # astro check + Worker tsc
-npm test             # vitest: unit (registry contract) + worker (workerd)
+npm test             # Vitest unit and Worker tests
+npx playwright install chromium firefox webkit  # once before the browser tests
 npm run test:e2e     # Playwright tests (chromium, firefox, webkit) against `npm run preview`
-npm run build:ci     # typecheck + unit tests + build, as CI runs it
+npm run build:ci     # typecheck + unit and Worker tests + build
 npm run og           # render the Open Graph images in public/og/*.png (scripts/og.mjs, Playwright Chromium)
 ```
 
@@ -158,7 +199,7 @@ Tools marked `status: "planned"` in the registry get no page. To build every too
   CI). Playwright's WebKit on Windows lacks `OffscreenCanvas` in workers and `SharedArrayBuffer`, so
   the few specs that need them skip in WebKit; it is a stand-in for Safari, not a replacement for a
   real iPhone or Mac.
-- GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, unit tests and a build on every push
+- GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, unit and Worker tests and a build on every push
   and pull request to `main`.
 
 Check tools on the production build (`npm run preview`), not only in `astro dev`. The dev server

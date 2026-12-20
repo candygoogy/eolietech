@@ -8,6 +8,7 @@
  * Passwords live in the two inputs (read through .value, never written to an attribute) and in the
  * messages to the worker; nothing logs or stores them, and the cleanup clears the fields.
  */
+import { resultActions } from "../../lib/result-actions";
 import qpdfWasmUrl from "@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url";
 import { createDropzone, downloadBlob, downloadZip, formatBytes, renameExtension } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
@@ -259,6 +260,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
           const blob = e.output;
           const name = outputName(e);
           controls.push(button(t("tool.download"), { ariaLabel: t("password.downloadLabel", { name }), onClick: () => downloadBlob(blob, name) }));
+          if (mode === "unlock") controls.push(resultActions(ctx, blob, name));
         }
         if (!busy) {
           controls.push(

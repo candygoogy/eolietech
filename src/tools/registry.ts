@@ -32,7 +32,7 @@ export const tools: ToolDef[] = [
       convert("avif", "png"),
     ],
     related: ["image-resize", "image-crop", "exif-remover", "heic-to-jpg", "background-remover"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "image-target-size",
@@ -66,7 +66,7 @@ export const tools: ToolDef[] = [
       },
     ],
     related: ["image-compress", "image-resize", "image-to-pdf"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "heic-to-jpg",
@@ -79,7 +79,7 @@ export const tools: ToolDef[] = [
     limits: { free: { maxBytes: 100 * MiB, maxFiles: 50 } },
     variants: [convert("heic", "png")],
     related: ["image-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "image-resize",
@@ -103,7 +103,7 @@ export const tools: ToolDef[] = [
       },
     ],
     related: ["image-crop", "image-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "image-crop",
@@ -137,7 +137,7 @@ export const tools: ToolDef[] = [
       },
     ],
     related: ["image-fit", "image-resize", "image-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "image-fit",
@@ -159,9 +159,19 @@ export const tools: ToolDef[] = [
         slug: { en: "fit-image-to-9-16", it: "adattare-immagine-9-16" },
         preset: { aspect: "9:16" },
       },
+      {
+        id: "4-5",
+        slug: { en: "fit-image-to-4-5", it: "adattare-immagine-4-5" },
+        preset: { aspect: "4:5", width: 1080, background: "blur" },
+      },
+      {
+        id: "profile",
+        slug: { en: "resize-profile-picture", it: "ridimensionare-foto-profilo" },
+        preset: { aspect: "1:1", width: 800, circle: true },
+      },
     ],
     related: ["image-crop", "image-resize", "image-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "image-redact",
@@ -185,7 +195,7 @@ export const tools: ToolDef[] = [
       },
     ],
     related: ["exif-remover", "pdf-redact", "image-crop"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "exif-remover",
@@ -204,7 +214,7 @@ export const tools: ToolDef[] = [
       },
     ],
     related: ["image-compress", "image-resize", "heic-to-jpg"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "pdf-merge",
@@ -216,7 +226,7 @@ export const tools: ToolDef[] = [
     locales: ["en", "it"],
     limits: { free: { maxBytes: 500 * MiB, maxFiles: 50 } },
     related: ["pdf-split", "pdf-organize", "pdf-compress", "image-to-pdf"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "pdf-split",
@@ -228,7 +238,7 @@ export const tools: ToolDef[] = [
     locales: ["en", "it"],
     limits: { free: { maxBytes: 500 * MiB, maxFiles: 1 } },
     related: ["pdf-merge", "pdf-organize", "pdf-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "pdf-organize",
@@ -240,7 +250,7 @@ export const tools: ToolDef[] = [
     locales: ["en", "it"],
     limits: { free: { maxBytes: 500 * MiB, maxFiles: 1 } },
     related: ["pdf-merge", "pdf-split", "pdf-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "pdf-compress",
@@ -259,7 +269,7 @@ export const tools: ToolDef[] = [
       },
     ],
     related: ["pdf-merge", "pdf-split", "pdf-password", "image-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "image-to-pdf",
@@ -272,7 +282,7 @@ export const tools: ToolDef[] = [
     limits: { free: { maxBytes: 100 * MiB, maxFiles: 50 } },
     variants: [convert("png", "pdf"), convert("heic", "pdf")],
     related: ["pdf-to-image", "pdf-merge", "pdf-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "pdf-to-image",
@@ -285,7 +295,7 @@ export const tools: ToolDef[] = [
     limits: { free: { maxBytes: 500 * MiB, maxFiles: 1 } },
     variants: [convert("pdf", "png")],
     related: ["image-to-pdf", "pdf-split", "image-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "pdf-redact",
@@ -297,7 +307,7 @@ export const tools: ToolDef[] = [
     locales: ["en", "it"],
     limits: { free: { maxBytes: 200 * MiB, maxFiles: 1 } },
     related: ["pdf-sign", "exif-remover", "pdf-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "pdf-password",
@@ -316,7 +326,7 @@ export const tools: ToolDef[] = [
       },
     ],
     related: ["pdf-redact", "pdf-compress", "pdf-sign"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "pdf-page-numbers",
@@ -328,7 +338,7 @@ export const tools: ToolDef[] = [
     locales: ["en", "it"],
     limits: { free: { maxBytes: 200 * MiB, maxFiles: 1 } },
     related: ["pdf-watermark", "pdf-merge", "pdf-organize"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "pdf-watermark",
@@ -340,7 +350,7 @@ export const tools: ToolDef[] = [
     locales: ["en", "it"],
     limits: { free: { maxBytes: 200 * MiB, maxFiles: 1 } },
     related: ["pdf-page-numbers", "pdf-password", "pdf-sign"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "pdf-sign",
@@ -352,7 +362,7 @@ export const tools: ToolDef[] = [
     locales: ["en", "it"],
     limits: { free: { maxBytes: 200 * MiB, maxFiles: 1 } },
     related: ["pdf-redact", "p7m-opener", "pdf-merge"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "ocr",
@@ -376,7 +386,7 @@ export const tools: ToolDef[] = [
       },
     ],
     related: ["pdf-to-image", "image-to-pdf", "fattura-viewer"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "p7m-opener",
@@ -389,7 +399,7 @@ export const tools: ToolDef[] = [
     limits: { free: { maxBytes: 100 * MiB, maxFiles: 20 } },
     variants: [convert("p7m", "pdf")],
     related: ["fattura-viewer", "pdf-merge", "pdf-compress"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "fattura-viewer",
@@ -420,7 +430,7 @@ export const tools: ToolDef[] = [
     locales: ["en", "it"],
     limits: { free: { maxBytes: 50 * MiB, maxFiles: 20 } },
     related: ["image-compress", "heic-to-jpg"],
-    updated: "2026-11-10",
+    updated: "2026-12-20",
   },
   {
     id: "audio-transcribe",

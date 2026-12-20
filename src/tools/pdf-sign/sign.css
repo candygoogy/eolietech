@@ -21,15 +21,16 @@
   font-size: var(--text-lg);
 }
 
+.sign-form-warning {
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--color-focus);
+  background: var(--color-sunken);
+}
+
 @media (max-width: 36rem) {
   .tool--pdf-sign[data-loaded] .tool-drop__hint {
     display: none;
   }
-}
-
-.sign-editor {
-  display: grid;
-  gap: var(--space-5);
 }
 
 [data-settled] .sign-editor {
@@ -45,7 +46,9 @@
   }
 }
 
-.sign-step {
+.sign-editor,
+.sign-step,
+.sign-mode {
   display: grid;
   gap: var(--space-3);
   min-width: 0;
@@ -54,11 +57,6 @@
 .sign-step__title {
   font-size: var(--text-lg);
   line-height: 1.3;
-}
-
-.sign-mode {
-  display: grid;
-  gap: var(--space-3);
 }
 
 /* ---------- segmented controls (radios) ---------- */
@@ -227,6 +225,151 @@ div.sign-photo__clean {
   min-height: var(--target-min);
 }
 
+.sign-text {
+  margin: auto;
+  width: min(30rem, 100% - 2rem);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.sign-text[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.sign-text::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.sign-text label {
+  font-weight: 700;
+}
+
+.sign-text__format {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.sign-text__format label {
+  display: grid;
+  align-content: end;
+  gap: var(--space-1);
+}
+
+.sign-text :is(input, select, textarea),
+.sign-field :is(input[type="text"], select, textarea) {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--target-min);
+  font-size: 1rem;
+}
+
+.sign-text textarea,
+.sign-field textarea {
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.sign-edits .tool-actions {
+  max-width: 100%;
+  min-width: 0;
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--color-border);
+}
+
+.sign-edits .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A page can have dozens of tiny controls. Mirror them in a collapsible, full-size list. */
+.sign-fields-panel {
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--tool-well, var(--color-sunken));
+  border-radius: var(--radius-lg);
+}
+
+.sign-fields-panel summary,
+.sign-field legend {
+  font-weight: 700;
+}
+
+.sign-fields-panel summary {
+  cursor: pointer;
+}
+
+.sign-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: end;
+  max-block-size: 45vh;
+  overflow-y: auto;
+  padding: var(--space-2);
+  gap: var(--space-3);
+}
+
+.sign-field {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sign-field legend {
+  margin-bottom: var(--space-1);
+  max-width: 100%;
+}
+
+.sign-field label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  cursor: pointer;
+}
+
+.sign-field input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+}
+
+.sign-fields-layer {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.sign-field-pin {
+  position: absolute;
+  z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--sea-700, #00605d);
+  background: rgb(65 192 172 / 14%);
+  color: #161616;
+  font: 400 2cqi / 1.2 sans-serif;
+  text-align: start;
+  white-space: pre;
+}
+
+.sign-field-pin[data-changed] {
+  background: #e6f8f6;
+}
+
+.sign-field-pin:is([data-active], :focus-visible, :hover) {
+  outline: 2px solid var(--sea-700, #00605d);
+  outline-offset: 1px;
+}
+
 /* ---------- page picker ---------- */
 .sign-nav {
   display: flex;
@@ -246,6 +389,16 @@ div.sign-photo__clean {
 
 /* Phones: the page list on its own row, Previous and Next side by side, Add below. */
 @media (max-width: 36rem) {
+  .sign-arm .sign-seg__options {
+    display: flex;
+    border-radius: var(--radius-lg);
+  }
+
+  .sign-arm .sign-seg__option {
+    flex: auto;
+    padding-inline: 0.625rem;
+  }
+
   .sign-nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -305,10 +458,11 @@ div.sign-photo__clean {
   height: 100%;
 }
 
-/* ---------- placed signatures and dates ---------- */
+/* ---------- placed signatures, dates and text ---------- */
 .sign-box {
   --sign-mark: var(--sea-700, var(--color-focus));
   --sign-hit: 1.75rem;
+  z-index: 2;
   position: absolute;
   cursor: move;
   touch-action: none;
@@ -377,6 +531,15 @@ div.sign-photo__clean {
   border: 2px solid var(--sign-mark);
   border-radius: 2px;
   background: #fff;
+}
+
+/* Leave a strip to grab even when the line contains just one initial. */
+.sign-box:is([data-kind="text"], [data-kind="check"], [data-kind="cross"]) .sign-handle[data-handle$="w"] {
+  left: calc(min(20%, var(--sign-hit) / 2) - var(--sign-hit));
+}
+
+.sign-box:is([data-kind="text"], [data-kind="check"], [data-kind="cross"]) .sign-handle[data-handle$="e"] {
+  right: calc(min(20%, var(--sign-hit) / 2) - var(--sign-hit));
 }
 
 .sign-box:focus-within .sign-handle,

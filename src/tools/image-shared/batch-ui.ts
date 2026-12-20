@@ -14,6 +14,7 @@ import {
   type FileIntake,
 } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
+import { continueButton, previewButton } from "../../lib/result-actions";
 import { getTool } from "../registry";
 import type { ToolCtx } from "../types";
 import {
@@ -398,7 +399,8 @@ export function createBatch(root: HTMLElement, opts: BatchOptions): Batch {
       // A resized image is the point of the resizer, even when its file is not smaller.
       const resized = sourceWidth !== res.width || sourceHeight !== res.height;
       const preferOriginal =
-        !res.unchanged && res.format === res.input && blob.size >= item.file.size && !(opts.resize && resized);
+        !res.keepTransformed && !res.unchanged && res.format === res.input &&
+        blob.size >= item.file.size && !(opts.resize && resized);
       const kept = preferOriginal ? await keepOriginal(item.file, res.format) : undefined;
       finish(item, jobGen, {
         result: {
@@ -491,7 +493,8 @@ export function createBatch(root: HTMLElement, opts: BatchOptions): Batch {
       img.loading = "lazy";
       // Rows are re-rendered in place; a done row renders its thumbnail once, so it enters once.
       markEnter(img);
-      li.append(img);
+      const compare = ctx.toolId === "image-compress" || ctx.toolId === "image-target-size";
+      li.append(previewButton(ctx, result.blob, result.name, img, compare ? file : undefined));
     }
 
     const body = document.createElement("div");
@@ -568,6 +571,7 @@ export function createBatch(root: HTMLElement, opts: BatchOptions): Batch {
         dl.addEventListener("click", () => downloadBlob(result.blob, result.name));
         row.append(dl);
       }
+      row.append(continueButton(ctx, result.blob, result.name, result.preferOriginal));
     }
 
     const remove = button(t("tool.remove"), "btn btn--ghost");
@@ -580,7 +584,7 @@ export function createBatch(root: HTMLElement, opts: BatchOptions): Batch {
       render();
       // Keep keyboard focus in the list.
       const next = items[Math.min(index, items.length - 1)];
-      (next?.li.querySelector<HTMLButtonElement>("button:last-of-type") ?? drop.querySelector("input"))?.focus();
+      (next?.li.querySelector<HTMLButtonElement>(".tool-actions > button:last-of-type") ?? drop.querySelector("input"))?.focus();
     });
     row.append(remove);
     li.append(row);

@@ -34,7 +34,7 @@ async function blurredBackground(img: ImageData, width: number, height: number):
 
 serve(["jpg", "png", "webp", "avif"], undefined, async (img, settings) => {
   const spec = (settings as typeof settings & { fit: FitSpec }).fit;
-  const at = layout(img.width, img.height, spec.aspect, spec.width);
+  const at = layout(img.width, img.height, spec.aspect, spec.width, spec.circle);
   const photo = await resizeTo(img, at.photoWidth, at.photoHeight);
   let frame: ImageData;
   if (spec.background.kind === "blur") {
@@ -43,6 +43,6 @@ serve(["jpg", "png", "webp", "avif"], undefined, async (img, settings) => {
     frame = new ImageData(at.frameWidth, at.frameHeight);
     if (spec.background.kind === "color") fill(frame.data, spec.background.rgb);
   }
-  drawOver(frame, photo, at.x, at.y);
-  return frame;
+  const showsThrough = drawOver(frame, photo, at.x, at.y);
+  return { image: frame, keepTransformed: !!spec.circle || showsThrough };
 });

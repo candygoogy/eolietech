@@ -2,6 +2,7 @@
  * Merge PDF: add several PDFs, reorder (drag or Move up/down buttons), remove, merge with pdf-lib.
  * Everything happens in the browser; pdf-lib is loaded once the first file is added.
  */
+import { resultActions } from "../../lib/result-actions";
 import type { PDFDocument } from "pdf-lib";
 import { createDropzone, downloadBlob, formatBytes } from "../../lib/tool-ui";
 import { tPlural } from "../../i18n/plural";
@@ -241,7 +242,7 @@ export function mount(el: HTMLElement, ctx: ToolCtx): void {
         variant: "primary",
         onClick: () => result && downloadBlob(result.blob, name),
       });
-      resultBox.replaceChildren(dl);
+      resultBox.replaceChildren(dl, resultActions(ctx, result.blob, name));
       resultBox.hidden = false;
       status.set(tPlural(ctx, "merge.done", pages, { pages, size: formatBytes(result.blob.size) }));
       dl.focus();

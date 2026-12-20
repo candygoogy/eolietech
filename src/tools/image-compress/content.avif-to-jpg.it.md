@@ -1,6 +1,6 @@
 ---
-title: "Convertire AVIF in JPG, gratis e senza caricare | Eolietech"
-description: "Gratis: converti le immagini AVIF in JPG per le app e i siti che non aprono ancora l'AVIF. Scegli la qualità, converti in blocco, tutto nel browser."
+title: "Da AVIF a JPG, fino a 50 immagini gratis | Eolietech"
+description: "Converti fino a 50 immagini AVIF in JPG nel browser. Scegli la qualità JPEG, ridimensiona se serve e scarica uno ZIP. Senza registrazione né upload."
 h1: "Convertitore da AVIF a JPG"
 intro: "Hai un file .avif che il tuo editor, il telefono o un modulo di caricamento non vogliono aprire? Convertilo qui in un normale JPG. La qualità la scegli tu, e la conversione avviene sul tuo dispositivo."
 howTo:

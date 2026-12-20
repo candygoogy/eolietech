@@ -8,6 +8,7 @@ describe("image-fit settings", () => {
   it("maps variant presets to the initial form", () => {
     expect(formFromPreset({})).toEqual({
       aspect: "1:1",
+      circle: false,
       background: "white",
       color: DEFAULT_COLOR,
       size: "photo",
@@ -26,17 +27,25 @@ describe("image-fit settings", () => {
     expect(fitSettings(formFromPreset({}))).toEqual({
       output: "original",
       quality: DEFAULT_QUALITY,
-      fit: { aspect: "1:1", width: null, background: { kind: "color", rgb: [255, 255, 255] } },
+      fit: { aspect: "1:1", circle: false, width: null, background: { kind: "color", rgb: [255, 255, 255] } },
     });
     const form = { ...formFromPreset({ aspect: "9:16" }), size: "width" as const, width: "1080", output: "webp" as const, quality: "70" };
     expect(fitSettings({ ...form, background: "blur" })).toEqual({
       output: "webp",
       quality: 70,
-      fit: { aspect: "9:16", width: 1080, background: { kind: "blur" } },
+      fit: { aspect: "9:16", circle: false, width: 1080, background: { kind: "blur" } },
     });
     expect(fitSettings({ ...form, background: "black" }).fit.background).toEqual({ kind: "color", rgb: [0, 0, 0] });
     expect(fitSettings({ ...form, background: "color", color: "#FF8000" }).fit.background).toEqual({ kind: "color", rgb: [255, 128, 0] });
     expect(fitSettings({ ...form, quality: "0" }).quality).toBe(DEFAULT_QUALITY);
+  });
+
+  it("starts the portrait and profile presets at their advertised dimensions", () => {
+    const portrait = formFromPreset({ aspect: "4:5", width: 1080, background: "blur" });
+    expect(fitSettings(portrait).fit).toMatchObject({ aspect: "4:5", width: 1080, background: { kind: "blur" } });
+    const profile = formFromPreset({ width: 800, circle: true });
+    expect(fitSettings(profile).fit).toMatchObject({ aspect: "1:1", width: 800, circle: true });
+    expect(fitSettings({ ...profile, aspect: "4:5" }).fit.circle).toBeFalsy();
   });
 
   it("offers transparency only for PNG and WebP, and falls back to white elsewhere", () => {

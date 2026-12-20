@@ -15,6 +15,8 @@ import JsonLd from "../components/JsonLd.astro";
 import SeaContours from "../components/SeaContours.astro";
 import Stamp from "../components/Stamp.astro";
 import ToolIndex from "../components/ToolIndex.astro";
+import ToolSearch from "../components/ToolSearch.astro";
+import GuideLinks from "../components/GuideLinks.astro";
 import { directive } from "../components/csp";
 import { localePath, t } from "../i18n";
 
@@ -25,6 +27,7 @@ import { contentEntryId } from "../tools/content-files";
 import { getTool, publishedTools } from "../tools/registry";
 import type { Category, Locale } from "../tools/types";
 import "../styles/desk-post.css";
+import "../styles/result-dialog.css";
 
 interface Props {
   locale: Locale;
@@ -84,6 +87,9 @@ const shortcutIds: [toolId: string, variantId: string][] = [
   ["exif-remover", "location"],
   ["heic-to-jpg", "heic-to-png"],
   ["image-crop", "for-instagram"],
+  ["image-fit", "4-5"],
+  ["image-fit", "9-16"],
+  ["image-fit", "profile"],
   ["pdf-password", "unlock"],
   ["image-compress", "avif-to-jpg"],
   ["image-compress", "webp-to-png"],
@@ -149,26 +155,29 @@ const structuredData = graph([
       <p>{t(locale, "home.tools.lede")}</p>
       <Stamp class="section__note" text={t(locale, "home.tools.stamp")} ink="ochre" tilt={-3} />
     </div>
-    <ToolIndex locale={locale} level={3} reveal />
-    {
-      shortcuts.length > 0 && (
-        <nav class="tool-variants home-shortcuts" aria-labelledby="shortcuts-h" data-reveal>
-          <p class="tool-variants__label" id="shortcuts-h">
-            {t(locale, "home.shortcuts.label")}
-          </p>
-          <ul class="tool-variants__list">
-            {shortcuts.map((link) => (
-              <li>
-                <a class="tool-variants__item" href={link.href}>
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )
-    }
+    <ToolSearch locale={locale}>
+      <ToolIndex locale={locale} level={3} reveal />
+      {
+        shortcuts.length > 0 && (
+          <nav class="tool-variants home-shortcuts" aria-labelledby="shortcuts-h" data-reveal>
+            <p class="tool-variants__label" id="shortcuts-h">
+              {t(locale, "home.shortcuts.label")}
+            </p>
+            <ul class="tool-variants__list">
+              {shortcuts.map((link) => (
+                <li>
+                  <a class="tool-variants__item" href={link.href}>
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+    </ToolSearch>
     <p class="section__more"><a class="link-strong" href={pagePath(locale, "tools")}>{t(locale, "home.tools.all")}</a></p>
+    <GuideLinks locale={locale} />
   </section>
 
   <section class="section container formats" aria-labelledby="formats-h">

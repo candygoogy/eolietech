@@ -2,6 +2,7 @@
  * Image resizer (base page /resize-image/; variant presets for email and Instagram). Decoding,
  * resampling (Lanczos3) and encoding run in ./worker.ts; files never leave the browser.
  */
+import { settingsLink } from "../../lib/settings-link";
 import type { ToolCtx } from "../types";
 import { checkField, createBatch, numberField, rangeField, selectField } from "../image-shared/batch-ui";
 import { MAX_SIDE, type OutputChoice } from "../image-shared/formats";
@@ -162,5 +163,9 @@ export function mount(el: HTMLElement, ctx: ToolCtx): () => void {
     control.addEventListener("change", update);
   }
 
+  settingsLink(el, ctx, {
+    mode: mode.select, width: width.input, height: height.input, percent: percent.input,
+    aspect: keepAspect.input, enlarge: enlarge.input, format: format.select, quality: quality.input,
+  }, update);
   return () => batch.destroy();
 }

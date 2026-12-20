@@ -4,17 +4,17 @@
  * image-shared/codecs.ts), keeps the pixels, and sends back a downscaled ImageBitmap of those same
  * pixels for the preview. The preview is never the browser's own decode of the file, so the box the
  * user draws and the rectangle cut here are in one coordinate space even for sideways phone photos.
- * "crop" copies the rectangle out at full resolution and encodes it.
+ * "crop" copies the rectangle out at full resolution, optionally resizes it, then encodes it.
  */
-import { decode, encode } from "../image-shared/codecs";
+import { decode, encode, resizeTo } from "../image-shared/codecs";
 import { sniffFormat, type RasterFormat } from "../image-shared/formats";
-import { classifyError, errorDetail, type ImageErrorCode, type Rect } from "./crop";
+import { classifyError, errorDetail, type INSTAGRAM_SIZE, type ImageErrorCode, type Rect } from "./crop";
 
 export type CropErrorCode = ImageErrorCode;
 
 export type CropRequest =
   | { type: "open"; id: number; buffer: ArrayBuffer; previewMax: number }
-  | { type: "crop"; id: number; image: number; rect: Rect; format: RasterFormat; quality: number };
+  | { type: "crop"; id: number; image: number; rect: Rect; target: typeof INSTAGRAM_SIZE | null; format: RasterFormat; quality: number };
 
 export type CropResponse =
   | { type: "opened"; id: number; width: number; height: number; format: RasterFormat; preview: ImageBitmap }
@@ -34,7 +34,7 @@ let latestOpen = 0;
 scope.addEventListener("message", (event: MessageEvent<CropRequest>) => {
   const msg = event.data;
   if (msg.type === "open") void open(msg.id, msg.buffer, msg.previewMax);
-  else void crop(msg.id, msg.image, msg.rect, msg.format, msg.quality);
+  else void crop(msg);
 });
 
 async function open(id: number, buffer: ArrayBuffer, previewMax: number) {
@@ -73,7 +73,7 @@ async function previewOf(img: ImageData, max: number): Promise<ImageBitmap> {
   }
 }
 
-async function crop(id: number, image: number, rect: Rect, format: RasterFormat, quality: number) {
+async function crop({ id, image, rect, target, format, quality }: Extract<CropRequest, { type: "crop" }>) {
   if (!current || current.id !== image) return post({ type: "error", id, code: "generic", detail: "no image" });
   try {
     const src = current.img;
@@ -88,8 +88,11 @@ async function crop(id: number, image: number, rect: Rect, format: RasterFormat,
       const from = ((y + row) * src.width + x) * 4;
       out.set(src.data.subarray(from, from + rowBytes), row * rowBytes);
     }
-    const encoded = await encode(new ImageData(out, w, h), format, quality);
-    post({ type: "cropped", id, buffer: encoded.buffer, width: w, height: h, format, flattened: encoded.flattened }, [encoded.buffer]);
+    const cropped = new ImageData(out, w, h);
+    const pixels = target ? await resizeTo(cropped, target.width, target.height) : cropped;
+    const { width, height } = pixels;
+    const encoded = await encode(pixels, format, quality);
+    post({ type: "cropped", id, buffer: encoded.buffer, width, height, format, flattened: encoded.flattened }, [encoded.buffer]);
   } catch (err) {
     post({ type: "error", id, code: classifyError(err, "generic", rect.w * rect.h), detail: errorDetail(err) });
   }

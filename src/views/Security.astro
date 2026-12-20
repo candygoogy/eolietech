@@ -40,12 +40,14 @@ const rules = ["script", "worker", "media", "frame", "form"];
           ))
         }
       </ol>
+      <p class="doc__updated">{t(locale, "security.updated")}</p>
     </nav>
 
     <div class="doc__body">
       <section aria-labelledby="how">
         <h2 id="how">{t(locale, "security.how.h2")}</h2>
         <p>{t(locale, "security.how.p1")}</p>
+        <p>{t(locale, "security.how.transfer")}</p>
         <p>{t(locale, "security.guide")}</p>
         <ul class="links">
           <li><a href={pagePath(locale, "guide")}>{t(locale, "security.guide.link")}</a></li>
@@ -81,6 +83,10 @@ const rules = ["script", "worker", "media", "frame", "form"];
         <ol class="steps">
           {["s1", "s2", "s3"].map((s) => <li>{t(locale, `security.offline.${s}`)}</li>)}
         </ol>
+        <p>{t(locale, "security.offline.save")}</p>
+        <ul class="links">
+          <li><a href={pagePath(locale, "offline")}>{t(locale, "footer.offline")}</a></li>
+        </ul>
       </section>
 
       <section aria-labelledby="code">
