@@ -37,13 +37,13 @@ jobs:
       # The pinned AI models (about 210 MiB from Hugging Face) and OCR language data (GitHub), keyed
       # on their pins: the fetch scripts verify every file and download only what is missing.
       - name: Cache AI models
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: public/models
           key: models-${{ hashFiles('src/tools/ai-shared/models.json') }}
 
       - name: Cache OCR language data
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: public/tessdata
           key: tessdata-${{ hashFiles('src/tools/ocr/tessdata.json') }}
